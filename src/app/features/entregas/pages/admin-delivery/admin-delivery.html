@@ -1,0 +1,107 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="sobretitulo">Despacho</p>
+    <h1 class="mt-1 text-3xl font-semibold sm:text-4xl">Programación y seguimiento de entregas</h1>
+    <p class="mt-1 text-sm text-tenue">Asigna repartidores, marca las salidas y confirma las entregas.</p>
+  </div>
+  <a routerLink="/admin/repartidores" class="btn-secundario"><span class="material-symbols-outlined">group_add</span> Gestionar repartidores</a>
+</div>
+
+<!-- Indicadores -->
+<div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="tarjeta p-5">
+    <p class="text-xs font-semibold tracking-wide text-tenue uppercase">Programadas</p>
+    <p class="mt-2 font-display text-4xl">{{ (conteo()['PROGRAMADA'] ?? 0) + (conteo()['REPROGRAMADA'] ?? 0) }}</p>
+    <p class="text-xs text-tenue">{{ conteo()['REPROGRAMADA'] ?? 0 }} reprogramadas</p>
+  </div>
+  <div class="tarjeta p-5">
+    <p class="text-xs font-semibold tracking-wide text-tenue uppercase">En ruta</p>
+    <p class="mt-2 font-display text-4xl text-azul">{{ conteo()['EN_RUTA'] ?? 0 }}</p>
+    <p class="text-xs text-tenue">repartidores en camino</p>
+  </div>
+  <div class="tarjeta p-5">
+    <p class="text-xs font-semibold tracking-wide text-tenue uppercase">Entregadas</p>
+    <p class="mt-2 font-display text-4xl text-exito">{{ conteo()['ENTREGADA'] ?? 0 }}</p>
+    <p class="text-xs text-tenue">en el rango elegido</p>
+  </div>
+  <div class="tarjeta p-5" [class.border-aviso]="sinRepartidor() > 0">
+    <p class="text-xs font-semibold tracking-wide text-tenue uppercase">Sin repartidor</p>
+    <p class="mt-2 font-display text-4xl" [class.text-aviso]="sinRepartidor() > 0">{{ sinRepartidor() }}</p>
+    <p class="text-xs text-tenue">por asignar</p>
+  </div>
+</div>
+
+<!-- Filtros -->
+<div class="tarjeta mt-6 space-y-3 p-4">
+  <div class="flex flex-wrap items-center gap-2">
+    @for (r of [{ v: 'hoy', t: 'Hoy' }, { v: 'manana', t: 'Mañana' }, { v: 'semana', t: 'Próximos 7 días' }, { v: 'todas', t: 'Todas' }]; track r.v) {
+      <button type="button" class="rounded-full border px-4 py-1.5 text-sm font-semibold"
+        [class.border-primario]="rango() === r.v" [class.bg-primario]="rango() === r.v" [class.text-white]="rango() === r.v"
+        [class.border-borde]="rango() !== r.v" (click)="elegirRango($any(r.v))">{{ r.t }}</button>
+    }
+    <span class="mx-2 h-6 w-px bg-borde"></span>
+    <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold" [class.bg-crema]="estadoFiltro() === null" (click)="estadoFiltro.set(null)">Todos los estados</button>
+    @for (e of estados(); track e.idEstadoEntrega) {
+      <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold" [class.bg-crema]="estadoFiltro() === e.nombre" (click)="estadoFiltro.set(e.nombre)">
+        {{ e.nombre }} ({{ conteo()[e.nombre] ?? 0 }})
+      </button>
+    }
+  </div>
+  <div class="flex flex-wrap gap-3">
+    <div class="relative min-w-60 flex-1">
+      <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">search</span>
+      <input class="campo pl-10!" [ngModel]="texto()" (ngModelChange)="texto.set($event)" placeholder="Buscar pedido, cliente, dirección o repartidor" />
+    </div>
+    <select class="campo w-auto" [(ngModel)]="idRepartidor" (ngModelChange)="cargar()">
+      <option [ngValue]="null">Todos los repartidores</option>
+      @for (r of repartidores(); track r.idRepartidor) { <option [ngValue]="r.idRepartidor">{{ r.persona.nombreCompleto }}</option> }
+    </select>
+  </div>
+</div>
+
+<div class="tarjeta mt-4 overflow-hidden">
+  @if (cargando()) {
+    <app-estado-vacio [cargando]="true" />
+  } @else if (error()) {
+    <app-estado-vacio icono="cloud_off" titulo="No se pudieron cargar las entregas" [detalle]="error() ?? ''" />
+  } @else if (visibles().length === 0) {
+    <app-estado-vacio icono="local_shipping" titulo="No hay entregas en este rango" detalle="Las entregas se programan desde el detalle de cada pedido." />
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="tabla">
+        <thead><tr><th>Pedido</th><th>Cliente y destino</th><th>Fecha y hora</th><th>Repartidor</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
+        <tbody>
+          @for (e of visibles(); track e.idEntrega) {
+            <tr>
+              <td><a [routerLink]="['/admin/pedidos', e.idPedido]" class="font-bold text-primario hover:underline">{{ e.codigoPedido }}</a></td>
+              <td class="max-w-80">
+                <p class="font-semibold">{{ e.nombreCliente }}</p>
+                <p class="text-xs">{{ e.direccion.direccion }}</p>
+                @if (e.direccion.referencia) { <p class="text-xs text-tenue">Ref.: {{ e.direccion.referencia }}</p> }
+              </td>
+              <td class="whitespace-nowrap">
+                <p class="font-semibold">{{ horaCorta(e.horaAproximada) }} aprox.</p>
+                <p class="text-xs text-tenue">{{ e.fechaEntrega | date: 'EEE dd/MM' }}</p>
+              </td>
+              <td>
+                @if (e.repartidor) {
+                  <span class="flex items-center gap-1"><span class="material-symbols-outlined text-primario">two_wheeler</span> {{ e.repartidor.persona.nombreCompleto }}</span>
+                } @else {
+                  <span class="text-aviso">Sin asignar</span>
+                }
+              </td>
+              <td><app-insignia-estado [estado]="e.estado.nombre" /></td>
+              <td class="text-right"><button type="button" class="btn-primario btn-sm" (click)="gestionando.set(e)">Gestionar</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (gestionando(); as g) {
+  <app-modal titulo="Entrega" [sobretitulo]="g.codigoPedido" (cerrar)="gestionando.set(null)">
+    <app-entrega-panel [entrega]="g" [mostrarEnlacePedido]="true" (actualizada)="actualizada($event)" />
+  </app-modal>
+}

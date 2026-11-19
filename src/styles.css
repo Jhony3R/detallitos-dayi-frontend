@@ -1,3 +1,134 @@
-/* You can add global styles to this file, and also import other style files */
+/* Estilos globales de Detallitos Dayi.
+   Paleta y tipografía tomadas del sistema de diseño "Elegancia Conmemorativa" de los bocetos. */
 
 @import 'tailwindcss';
+
+/* Clases que solo aparecen en enlaces [class.xxx] de Angular: se declaran para que Tailwind las genere */
+@source inline("-translate-x-full bg-azul-suave bg-crema bg-crema-suave bg-exito-suave bg-peligro-suave bg-primario bg-superficie bg-superficie-baja border-aviso border-azul border-borde border-borde-suave border-exito border-peligro border-primario border-transparent max-w-3xl max-w-lg opacity-50 opacity-60 ring-4 ring-crema shadow-sm text-aviso text-azul text-exito text-peligro text-primario text-tenue text-white");
+
+@theme {
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-primario: #7d5311;
+  --color-primario-claro: #996c29;
+  --color-primario-oscuro: #633f00;
+  --color-oro: #f5bc71;
+  --color-crema: #ffddb5;
+  --color-crema-suave: #fff6ec;
+
+  --color-tinta: #191c1d;
+  --color-tinta-suave: #504538;
+  --color-tenue: #827567;
+  --color-borde: #d4c4b3;
+  --color-borde-suave: #e7e8e9;
+
+  --color-fondo: #f8f9fa;
+  --color-superficie: #ffffff;
+  --color-superficie-baja: #f3f4f5;
+  --color-noche: #23272b;
+  --color-noche-suave: #2e3132;
+
+  --color-azul: #2b6087;
+  --color-azul-suave: #cce5ff;
+  --color-exito: #2e7d32;
+  --color-exito-suave: #e3f3e4;
+  --color-aviso: #9a5b00;
+  --color-aviso-suave: #fff1d6;
+  --color-peligro: #ba1a1a;
+  --color-peligro-suave: #ffdad6;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-fondo);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+/* En Tailwind v4 solo se puede reutilizar con @apply lo que se declara con @utility */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    font-size: 1.25rem;
+    line-height: 1;
+    vertical-align: middle;
+    user-select: none;
+  }
+
+  .btn-primario {
+    @apply btn bg-primario text-white hover:bg-primario-oscuro;
+  }
+  .btn-secundario {
+    @apply btn border border-borde bg-superficie text-tinta hover:bg-superficie-baja;
+  }
+  .btn-peligro {
+    @apply btn border border-peligro/40 bg-superficie text-peligro hover:bg-peligro-suave;
+  }
+  .btn-texto {
+    @apply inline-flex items-center gap-1 text-sm font-semibold text-primario hover:underline disabled:opacity-50;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .tarjeta {
+    @apply rounded-2xl border border-borde-suave bg-superficie shadow-sm;
+  }
+
+  .etiqueta {
+    @apply mb-1.5 block text-xs font-semibold tracking-wide text-tinta-suave uppercase;
+  }
+  .campo {
+    @apply w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-sm text-tinta outline-none transition placeholder:text-tenue focus:border-primario focus:ring-2 focus:ring-primario/20 disabled:bg-superficie-baja;
+  }
+  .campo-error {
+    @apply mt-1 text-xs text-peligro;
+  }
+
+  .tabla {
+    @apply w-full text-left text-sm;
+  }
+  .tabla thead th {
+    @apply border-b border-borde-suave bg-superficie-baja px-4 py-3 text-xs font-semibold tracking-wide text-tinta-suave uppercase;
+  }
+  .tabla tbody td {
+    @apply border-b border-borde-suave px-4 py-3 align-top;
+  }
+  .tabla tbody tr:hover {
+    @apply bg-crema-suave;
+  }
+
+  .insignia {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap;
+  }
+
+  .pestana {
+    @apply border-b-2 border-transparent px-1 pb-3 text-sm font-semibold text-tenue transition hover:text-tinta;
+  }
+  .pestana-activa {
+    @apply border-primario text-primario;
+  }
+
+  .sobretitulo {
+    @apply text-xs font-semibold tracking-[0.18em] text-primario uppercase;
+  }
+}

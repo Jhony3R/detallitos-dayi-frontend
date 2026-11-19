@@ -1,0 +1,199 @@
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+  <a routerLink="/catalogo" class="btn-texto"><span class="material-symbols-outlined">arrow_back</span> Volver al catálogo</a>
+  <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
+    <h1 class="text-4xl font-semibold">Mis pedidos</h1>
+    <p class="text-sm text-tenue">Seguimiento de tus pedidos</p>
+  </div>
+
+  @if (cargando()) {
+    <app-estado-vacio [cargando]="true" />
+  } @else if (error()) {
+    <div class="tarjeta mt-6"><app-estado-vacio icono="cloud_off" titulo="No pudimos cargar tus pedidos" [detalle]="error() ?? ''" /></div>
+  } @else if (pedidos().length === 0) {
+    <div class="tarjeta mt-6">
+      <app-estado-vacio icono="receipt_long" titulo="Aún no tienes pedidos" detalle="Cuando hagas tu primer pedido podrás seguirlo desde aquí.">
+        <a routerLink="/catalogo" class="btn-primario mt-4">Ver catálogo</a>
+      </app-estado-vacio>
+    </div>
+  } @else {
+    <div class="mt-6 grid gap-6 lg:grid-cols-[22rem_1fr]">
+      <!-- Lista -->
+      <aside class="tarjeta h-fit p-4">
+        <div class="mb-3 flex gap-1 rounded-xl bg-superficie-baja p-1 text-xs font-semibold">
+          <button type="button" class="flex-1 rounded-lg py-1.5" [class.bg-superficie]="filtro() === 'todos'" (click)="filtro.set('todos')">Todos ({{ pedidos().length }})</button>
+          <button type="button" class="flex-1 rounded-lg py-1.5" [class.bg-superficie]="filtro() === 'proceso'" (click)="filtro.set('proceso')">En proceso ({{ enProceso() }})</button>
+          <button type="button" class="flex-1 rounded-lg py-1.5" [class.bg-superficie]="filtro() === 'entregados'" (click)="filtro.set('entregados')">Entregados</button>
+        </div>
+        <div class="space-y-2">
+          @for (p of filtrados(); track p.idPedido) {
+            <a [routerLink]="['/mis-pedidos', p.idPedido]" class="block rounded-xl border p-3 transition hover:border-primario"
+              [class.border-primario]="detalle()?.idPedido === p.idPedido" [class.bg-crema-suave]="detalle()?.idPedido === p.idPedido"
+              [class.border-borde-suave]="detalle()?.idPedido !== p.idPedido">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold">{{ p.codigoPedido }}</span>
+                <app-insignia-estado [estado]="p.estado.nombre" />
+              </div>
+              <p class="mt-1 truncate text-sm">{{ p.detalles[0]?.nombreProducto }}@if (p.detalles.length > 1) { y {{ p.detalles.length - 1 }} más }</p>
+              <p class="mt-1 flex justify-between text-xs text-tenue">
+                <span>{{ p.fechaPedido | date: 'dd MMM yyyy, HH:mm' }}</span>
+                <span class="font-semibold text-tinta">{{ p.total | soles }}</span>
+              </p>
+            </a>
+          } @empty {
+            <p class="py-6 text-center text-sm text-tenue">Sin pedidos en este grupo.</p>
+          }
+        </div>
+      </aside>
+
+      <!-- Detalle -->
+      <section class="min-w-0">
+        @if (cargandoDetalle() && !detalle()) {
+          <app-estado-vacio [cargando]="true" />
+        } @else if (detalle()) {
+          @let p = detalle()!;
+          <div class="space-y-6" [class.opacity-60]="cargandoDetalle()">
+            <div class="tarjeta p-6">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p class="sobretitulo">Pedido</p>
+                  <h2 class="text-3xl font-semibold">#{{ p.codigoPedido }}</h2>
+                  <p class="mt-1 text-sm text-tenue">Registrado el {{ p.fechaPedido | date: "d 'de' MMMM 'de' yyyy, HH:mm" }}</p>
+                </div>
+                <app-insignia-estado [estado]="p.estado.nombre" />
+              </div>
+
+              @if (p.estado.nombre === 'CANCELADO') {
+                <p class="mt-5 rounded-xl bg-peligro-suave p-4 text-sm text-peligro">Este pedido fue cancelado. Si tienes dudas, comunícate con la tienda.</p>
+              } @else {
+                <ol class="mt-6 grid grid-cols-4 gap-2">
+                  @for (paso of linea(); track paso.estado) {
+                    <li class="flex flex-col items-center text-center">
+                      <span class="flex h-11 w-11 items-center justify-center rounded-full border-2"
+                        [class.border-primario]="paso.hecho" [class.bg-primario]="paso.hecho" [class.text-white]="paso.hecho"
+                        [class.border-borde]="!paso.hecho" [class.text-tenue]="!paso.hecho" [class.ring-4]="paso.actual" [class.ring-crema]="paso.actual">
+                        <span class="material-symbols-outlined">{{ paso.hecho && !paso.actual ? 'check' : paso.icono }}</span>
+                      </span>
+                      <span class="mt-2 text-xs font-semibold" [class.text-primario]="paso.actual">{{ paso.titulo }}</span>
+                      <span class="text-[11px] text-tenue">{{ paso.fecha ? (paso.fecha | date: 'dd/MM HH:mm') : '—' }}</span>
+                    </li>
+                  }
+                </ol>
+              }
+            </div>
+
+            <div class="grid gap-6 xl:grid-cols-2">
+              <!-- Productos -->
+              <div class="tarjeta p-6">
+                <p class="sobretitulo">Tu pedido</p>
+                <div class="mt-4 space-y-4">
+                  @for (d of p.detalles; track d.idDetallePedido) {
+                    <div class="border-b border-borde-suave pb-4 last:border-0 last:pb-0">
+                      <div class="flex justify-between gap-3">
+                        <p class="font-display text-lg font-semibold">{{ d.nombreProducto }} × {{ d.cantidad }}</p>
+                        <p class="font-semibold">{{ d.subtotal | soles }}</p>
+                      </div>
+                      @if (d.personalizacion?.nombreColor) {
+                        <p class="text-sm text-tenue">Color: {{ d.personalizacion?.nombreColor }}</p>
+                      }
+                      @for (c of d.complementos; track c.idDetallePedidoComplemento) {
+                        <p class="text-sm text-tenue">+ {{ c.nombreComplemento }} × {{ c.cantidad }}</p>
+                      }
+                      @if (d.personalizacion?.especificaciones) {
+                        <p class="mt-2 rounded-lg bg-crema-suave p-3 text-sm italic">“{{ d.personalizacion?.especificaciones }}”</p>
+                      }
+                      @if (d.personalizacion?.imagenes?.length) {
+                        <div class="mt-2 flex gap-2">
+                          @for (img of d.personalizacion?.imagenes ?? []; track img.idImagenReferencia) {
+                            <a [href]="img.rutaArchivo" target="_blank" rel="noopener" class="h-16 w-16 overflow-hidden rounded-lg border border-borde-suave">
+                              <img [src]="img.rutaArchivo" [alt]="img.nombreArchivo" class="h-full w-full object-cover" />
+                            </a>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <div class="space-y-6">
+                <!-- Liquidación -->
+                <div class="tarjeta p-6">
+                  <p class="sobretitulo">Pagos</p>
+                  <dl class="mt-4 space-y-2 text-sm">
+                    <div class="flex justify-between"><dt>Total del pedido</dt><dd class="font-semibold">{{ p.total | soles }}</dd></div>
+                    @for (pg of pagos(); track pg.idPago) {
+                      <div class="flex justify-between text-exito">
+                        <dt>{{ pg.tipoPago === 'ADELANTO' ? 'Adelanto' : 'Pago de saldo' }} · {{ pg.fechaPago | date: 'dd/MM/yyyy' }}
+                          @if (pg.numeroOperacion) { <span class="text-tenue">(op. {{ pg.numeroOperacion }})</span> }
+                        </dt>
+                        <dd>− {{ pg.monto | soles }}</dd>
+                      </div>
+                    }
+                    <div class="flex justify-between border-t border-borde-suave pt-2 font-semibold"><dt>Saldo pendiente</dt><dd>{{ p.saldoPendiente | soles }}</dd></div>
+                  </dl>
+
+                  @if (!tieneAdelanto() && p.estado.nombre !== 'CANCELADO') {
+                    <div class="mt-5 rounded-xl border border-aviso/40 bg-aviso-suave p-4">
+                      <p class="text-sm font-semibold text-aviso">Falta registrar el adelanto de {{ p.montoAdelanto | soles }}</p>
+                      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                        <select class="campo" [(ngModel)]="idMedio" name="medio">
+                          <option [ngValue]="null">Medio de pago…</option>
+                          @for (m of medios(); track m.idMedioPago) { <option [ngValue]="m.idMedioPago">{{ m.nombre }}</option> }
+                        </select>
+                        <input class="campo" [(ngModel)]="numeroOperacion" name="op" placeholder="N.º de operación" />
+                      </div>
+                      <button type="button" class="btn-primario mt-3 w-full" [disabled]="enviando()" (click)="pagarAdelanto()">Registrar adelanto</button>
+                    </div>
+                  }
+                </div>
+
+                <!-- Entrega -->
+                <div class="tarjeta p-6">
+                  <div class="flex items-center justify-between">
+                    <p class="sobretitulo">Entrega</p>
+                    @if (entrega()) { <app-insignia-estado [estado]="entrega()!.estado.nombre" /> }
+                  </div>
+                  @if (entrega(); as e) {
+                    <div class="mt-4 space-y-2 text-sm">
+                      <p class="flex gap-2"><span class="material-symbols-outlined text-primario">location_on</span>
+                        <span>{{ e.direccion.direccion }}@if (e.direccion.referencia) { <span class="block text-tenue">Ref.: {{ e.direccion.referencia }}</span> }</span></p>
+                      <p class="flex gap-2"><span class="material-symbols-outlined text-primario">event</span>
+                        {{ e.fechaEntrega | date: "EEEE d 'de' MMMM" }} · {{ horaCorta(e.horaAproximada) }} aprox.</p>
+                      @if (e.repartidor) {
+                        <p class="flex gap-2"><span class="material-symbols-outlined text-primario">two_wheeler</span> {{ e.repartidor.persona.nombreCompleto }}</p>
+                      }
+                      @if (e.fechaEntregaReal) {
+                        <p class="flex gap-2 text-exito"><span class="material-symbols-outlined">check_circle</span> Entregado el {{ e.fechaEntregaReal | date: 'dd/MM/yyyy HH:mm' }}</p>
+                      }
+                    </div>
+                  } @else if (p.estado.nombre !== 'CANCELADO' && p.estado.nombre !== 'ENTREGADO') {
+                    <p class="mt-3 text-sm text-tenue">Aún no hay una entrega programada para este pedido.</p>
+                    @if (perfil()) {
+                      <div class="mt-3 space-y-3">
+                        <select class="campo" [(ngModel)]="idDireccion" name="dir">
+                          <option [ngValue]="null">Dirección…</option>
+                          @for (d of direccionesActivas(); track d.idDireccionCliente) { <option [ngValue]="d.idDireccionCliente">{{ d.direccion }}</option> }
+                        </select>
+                        <div class="grid grid-cols-2 gap-3">
+                          <input type="date" class="campo" [(ngModel)]="fechaEntrega" name="fecha" [min]="hoy" />
+                          <select class="campo" [(ngModel)]="horaEntrega" name="hora">
+                            @for (h of horas; track h) { <option [value]="h">{{ h }}</option> }
+                          </select>
+                        </div>
+                        <button type="button" class="btn-primario w-full" [disabled]="enviando()" (click)="programarEntrega()">Programar entrega</button>
+                      </div>
+                    }
+                  } @else {
+                    <p class="mt-3 text-sm text-tenue">Sin entrega registrada.</p>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <app-estado-vacio icono="touch_app" titulo="Elige un pedido" detalle="Selecciona un pedido de la lista para ver su detalle." />
+        }
+      </section>
+    </div>
+  }
+</div>

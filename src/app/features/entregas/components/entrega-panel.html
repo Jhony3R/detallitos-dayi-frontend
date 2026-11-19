@@ -1,0 +1,96 @@
+@let e = entrega();
+<div class="space-y-5">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      @if (mostrarEnlacePedido()) {
+        <a [routerLink]="['/admin/pedidos', e.idPedido]" class="font-bold text-primario hover:underline">{{ e.codigoPedido }}</a>
+      }
+      <p class="font-semibold">{{ e.nombreCliente }}</p>
+    </div>
+    <app-insignia-estado [estado]="e.estado.nombre" />
+  </div>
+
+  <div class="space-y-2 text-sm">
+    <p class="flex gap-2"><span class="material-symbols-outlined text-primario">location_on</span>
+      <span>{{ e.direccion.direccion }}@if (e.direccion.referencia) { <span class="block text-tenue">Ref.: {{ e.direccion.referencia }}</span> }</span>
+    </p>
+    <p class="flex gap-2"><span class="material-symbols-outlined text-primario">event</span>
+      {{ e.fechaEntrega | date: "EEE d 'de' MMM yyyy" }} · {{ horaCorta(e.horaAproximada) }} aprox.
+    </p>
+    @if (e.fechaEntregaReal) {
+      <p class="flex gap-2 text-exito"><span class="material-symbols-outlined">check_circle</span> Entregada el {{ e.fechaEntregaReal | date: 'dd/MM/yyyy HH:mm' }}</p>
+    }
+    @if (e.observaciones) {
+      <p class="flex gap-2 text-tinta-suave"><span class="material-symbols-outlined text-primario">notes</span> {{ e.observaciones }}</p>
+    }
+  </div>
+
+  <!-- Repartidor -->
+  <div class="rounded-xl bg-superficie-baja p-4">
+    <p class="etiqueta">Repartidor</p>
+    @if (modificable()) {
+      <div class="flex gap-2">
+        <select class="campo" [(ngModel)]="idRepartidor" [disabled]="ocupado()">
+          <option [ngValue]="null">Sin asignar</option>
+          @for (r of repartidores(); track r.idRepartidor) {
+            <option [ngValue]="r.idRepartidor">{{ r.persona.nombreCompleto }}</option>
+          }
+        </select>
+        <button type="button" class="btn-primario" [disabled]="ocupado() || !idRepartidor || idRepartidor === e.repartidor?.idRepartidor" (click)="asignar()">Asignar</button>
+      </div>
+      @if (repartidores().length === 0) {
+        <p class="mt-2 text-xs text-tenue">No hay repartidores activos. <a routerLink="/admin/repartidores" class="btn-texto">Registrar uno</a></p>
+      }
+    } @else {
+      <p class="text-sm">{{ e.repartidor?.persona?.nombreCompleto ?? 'Sin asignar' }}</p>
+    }
+  </div>
+
+  <!-- Estado -->
+  @if (!cerrada()) {
+    <div>
+      <p class="etiqueta">Actualizar estado</p>
+      <input class="campo mb-2" [(ngModel)]="motivo" maxlength="255" placeholder="Observación (opcional)" />
+      <div class="flex flex-wrap gap-2">
+        @for (s of siguientes(); track s.idEstadoEntrega) {
+          <button type="button" [class]="s.nombre === 'CANCELADA' ? 'btn-peligro btn-sm' : 'btn-primario btn-sm'" [disabled]="ocupado()" (click)="cambiarEstado(s)">
+            {{ s.nombre === 'EN_RUTA' ? 'Salió en ruta' : s.nombre === 'ENTREGADA' ? 'Marcar entregada' : 'Cancelar entrega' }}
+          </button>
+        }
+        <button type="button" class="btn-secundario btn-sm" [disabled]="ocupado()" (click)="reprogramando.set(!reprogramando())">
+          <span class="material-symbols-outlined">event_repeat</span> Reprogramar
+        </button>
+      </div>
+      @if (estadoPedido() && estadoPedido() !== 'LISTO' && e.estado.nombre !== 'EN_RUTA') {
+        <p class="mt-2 text-xs text-tenue">Para salir en ruta, el pedido debe estar LISTO (ahora: {{ estadoPedido() }}).</p>
+      }
+
+      @if (reprogramando()) {
+        <div class="mt-3 grid gap-2 rounded-xl border border-dashed border-borde p-3 sm:grid-cols-[1fr_auto_auto]">
+          <input type="date" class="campo" [(ngModel)]="nuevaFecha" [min]="hoy" />
+          <select class="campo" [(ngModel)]="nuevaHora">
+            @for (h of horas; track h) { <option [value]="h">{{ h }}</option> }
+          </select>
+          <button type="button" class="btn-primario" [disabled]="ocupado()" (click)="reprogramar()">Guardar</button>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Notificaciones -->
+  <div>
+    <p class="etiqueta">Avisos al repartidor</p>
+    @for (n of notificaciones(); track n.idNotificacionRepartidor) {
+      <div class="mb-2 rounded-lg border border-borde-suave p-3 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold">{{ n.canal }}</span>
+          <app-insignia-estado [estado]="n.estadoEnvio" />
+        </div>
+        <p class="mt-1 text-tinta-suave">{{ n.mensaje }}</p>
+        <p class="mt-1 text-tenue">{{ (n.fechaEnvio ?? n.fechaCreacion) | date: 'dd/MM/yyyy HH:mm' }}</p>
+      </div>
+    } @empty {
+      <p class="text-xs text-tenue">Aún no se enviaron avisos. Se generan al asignar repartidor con el pedido LISTO o al reprogramar.</p>
+    }
+  </div>
+</div>

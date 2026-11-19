@@ -1,0 +1,151 @@
+<div class="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+  <!-- Panel de marca -->
+  <section class="relative hidden overflow-hidden bg-noche p-12 text-white lg:flex lg:flex-col">
+    <div class="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-primario/30 blur-3xl"></div>
+    <div class="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-oro/10 blur-3xl"></div>
+
+    <a routerLink="/catalogo" class="relative flex items-center gap-3">
+      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primario">
+        <span class="material-symbols-outlined">card_giftcard</span>
+      </span>
+      <span>
+        <span class="block font-display text-xl font-semibold tracking-wide">DETALLITOS DAYI</span>
+        <span class="block text-[11px] tracking-[0.25em] text-oro uppercase">Regalos con detalle</span>
+      </span>
+    </a>
+
+    <div class="relative my-auto max-w-md">
+      <p class="sobretitulo text-oro!">Hecho a mano</p>
+      <p class="mt-4 font-display text-4xl leading-tight italic">
+        “Convertimos emociones genuinas en recuerdos que se pueden regalar.”
+      </p>
+      <ul class="mt-10 space-y-4 text-sm text-white/80">
+        <li class="flex items-center gap-3"><span class="material-symbols-outlined text-oro">palette</span> Elige colores y complementos para tu arreglo</li>
+        <li class="flex items-center gap-3"><span class="material-symbols-outlined text-oro">photo_camera</span> Adjunta una imagen de referencia</li>
+        <li class="flex items-center gap-3"><span class="material-symbols-outlined text-oro">local_shipping</span> Sigue tu pedido hasta la entrega</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Formulario -->
+  <section class="flex items-center justify-center px-4 py-10 sm:px-8">
+    <div class="w-full max-w-md">
+      <a routerLink="/catalogo" class="btn-texto mb-6 lg:hidden">
+        <span class="material-symbols-outlined">arrow_back</span> Volver al catálogo
+      </a>
+
+      <div class="tarjeta p-8">
+        <div class="mb-6 grid grid-cols-2 rounded-xl bg-superficie-baja p-1 text-sm font-semibold">
+          <button type="button" class="rounded-lg py-2 transition" [class.bg-superficie]="modo() === 'login'" [class.shadow-sm]="modo() === 'login'" [class.text-tenue]="modo() !== 'login'" (click)="cambiarModo('login')">
+            Iniciar sesión
+          </button>
+          <button type="button" class="rounded-lg py-2 transition" [class.bg-superficie]="modo() === 'registro'" [class.shadow-sm]="modo() === 'registro'" [class.text-tenue]="modo() !== 'registro'" (click)="cambiarModo('registro')">
+            Crear cuenta
+          </button>
+        </div>
+
+        @if (aviso()) {
+          <p class="mb-4 flex items-center gap-2 rounded-lg bg-aviso-suave px-3 py-2 text-sm text-aviso">
+            <span class="material-symbols-outlined">schedule</span> {{ aviso() }}
+          </p>
+        }
+        @if (error()) {
+          <p class="mb-4 flex items-start gap-2 rounded-lg bg-peligro-suave px-3 py-2 text-sm text-peligro" role="alert">
+            <span class="material-symbols-outlined">error</span> {{ error() }}
+          </p>
+        }
+
+        @if (modo() === 'login') {
+          <h1 class="text-3xl font-semibold">Bienvenido de nuevo</h1>
+          <p class="mt-1 mb-6 text-sm text-tenue">Ingresa con tu usuario para hacer o revisar tus pedidos.</p>
+
+          <form [formGroup]="login" (ngSubmit)="ingresar()" class="space-y-4" novalidate>
+            <div>
+              <label class="etiqueta" for="username">Usuario</label>
+              <div class="relative">
+                <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">person</span>
+                <input id="username" formControlName="username" class="campo pl-10!" autocomplete="username" placeholder="Tu usuario" />
+              </div>
+              @if (invalido('login', 'username')) {
+                <p class="campo-error">Ingresa tu usuario.</p>
+              }
+            </div>
+            <div>
+              <label class="etiqueta" for="password">Contraseña</label>
+              <div class="relative">
+                <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">lock</span>
+                <input id="password" formControlName="password" [type]="verPassword() ? 'text' : 'password'" class="campo px-10!" autocomplete="current-password" placeholder="••••••••" />
+                <button type="button" class="absolute top-1/2 right-3 -translate-y-1/2 text-tenue hover:text-tinta" (click)="verPassword.set(!verPassword())" [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  <span class="material-symbols-outlined">{{ verPassword() ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </div>
+              @if (invalido('login', 'password')) {
+                <p class="campo-error">Ingresa tu contraseña.</p>
+              }
+            </div>
+            <button type="submit" class="btn-primario w-full" [disabled]="enviando()">
+              {{ enviando() ? 'Ingresando…' : 'Ingresar' }}
+              <span class="material-symbols-outlined">arrow_forward</span>
+            </button>
+          </form>
+
+          <p class="mt-6 text-center text-sm text-tenue">
+            ¿Aún no tienes cuenta?
+            <button type="button" class="btn-texto" (click)="cambiarModo('registro')">Créala aquí</button>
+          </p>
+        } @else {
+          <h1 class="text-3xl font-semibold">Crea tu cuenta</h1>
+          <p class="mt-1 mb-6 text-sm text-tenue">Con tu cuenta podrás hacer pedidos y seguirlos hasta la entrega.</p>
+
+          <form [formGroup]="registro" (ngSubmit)="crearCuenta()" class="grid grid-cols-2 gap-4" novalidate>
+            <div class="col-span-2">
+              <label class="etiqueta" for="nombres">Nombres *</label>
+              <input id="nombres" formControlName="nombres" class="campo" autocomplete="given-name" />
+              @if (invalido('registro', 'nombres')) { <p class="campo-error">Los nombres son obligatorios.</p> }
+            </div>
+            <div>
+              <label class="etiqueta" for="apP">Apellido paterno *</label>
+              <input id="apP" formControlName="apellidoPaterno" class="campo" autocomplete="family-name" />
+              @if (invalido('registro', 'apellidoPaterno')) { <p class="campo-error">Obligatorio.</p> }
+            </div>
+            <div>
+              <label class="etiqueta" for="apM">Apellido materno</label>
+              <input id="apM" formControlName="apellidoMaterno" class="campo" />
+            </div>
+            <div>
+              <label class="etiqueta" for="tel">Teléfono / WhatsApp *</label>
+              <input id="tel" formControlName="telefono" class="campo" inputmode="tel" placeholder="987654321" autocomplete="tel" />
+              @if (invalido('registro', 'telefono')) { <p class="campo-error">Ingresa un número válido (9 dígitos).</p> }
+            </div>
+            <div>
+              <label class="etiqueta" for="correo">Correo</label>
+              <input id="correo" formControlName="correo" type="email" class="campo" autocomplete="email" />
+              @if (invalido('registro', 'correo')) { <p class="campo-error">Correo inválido.</p> }
+            </div>
+            <div class="col-span-2">
+              <label class="etiqueta" for="usuario">Usuario *</label>
+              <input id="usuario" formControlName="username" class="campo" autocomplete="username" />
+              @if (invalido('registro', 'username')) { <p class="campo-error">Entre 4 y 50 caracteres.</p> }
+            </div>
+            <div>
+              <label class="etiqueta" for="pass">Contraseña *</label>
+              <input id="pass" formControlName="password" type="password" class="campo" autocomplete="new-password" />
+              @if (invalido('registro', 'password')) { <p class="campo-error">Mínimo 8 caracteres.</p> }
+            </div>
+            <div>
+              <label class="etiqueta" for="conf">Repetir contraseña *</label>
+              <input id="conf" formControlName="confirmar" type="password" class="campo" autocomplete="new-password" />
+            </div>
+            <button type="submit" class="btn-primario col-span-2 mt-2" [disabled]="enviando()">
+              {{ enviando() ? 'Creando cuenta…' : 'Crear mi cuenta' }}
+            </button>
+          </form>
+        }
+      </div>
+
+      <p class="mt-6 text-center text-xs text-tenue">
+        <a routerLink="/catalogo" class="hover:text-primario">Seguir viendo el catálogo sin iniciar sesión</a>
+      </p>
+    </div>
+  </section>
+</div>

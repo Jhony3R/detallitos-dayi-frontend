@@ -1,0 +1,304 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="sobretitulo">Taller · Inventario y kardex</p>
+    <h1 class="mt-1 text-3xl font-semibold sm:text-4xl">Control de inventario e insumos</h1>
+    <p class="mt-1 text-sm text-tenue">Materiales para elaborar los productos, sus movimientos y las alertas de stock mínimo.</p>
+  </div>
+  <div class="flex gap-2">
+    <button type="button" class="btn-secundario" (click)="abrirInsumo(null)"><span class="material-symbols-outlined">add</span> Nuevo insumo</button>
+    <button type="button" class="btn-primario" (click)="abrirMovimiento(null)"><span class="material-symbols-outlined">swap_vert</span> Registrar movimiento</button>
+  </div>
+</div>
+
+<!-- Alerta destacada -->
+@if (alertasPendientes().length > 0) {
+  <div class="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-peligro/30 bg-peligro-suave px-5 py-4 text-sm text-peligro">
+    <span class="material-symbols-outlined">warning</span>
+    <p class="flex-1">
+      <strong>Alerta de stock mínimo:</strong>
+      @for (a of alertasPendientes().slice(0, 3); track a.idAlertaStock; let ultimo = $last) {
+        {{ a.nombreInsumo }} ({{ a.stockAlGenerar | number: '1.0-2' }} de mínimo {{ a.stockMinimo | number: '1.0-2' }}){{ ultimo ? '' : ', ' }}
+      }
+      @if (alertasPendientes().length > 3) { y {{ alertasPendientes().length - 3 }} más }
+    </p>
+    <button type="button" class="btn-peligro btn-sm" (click)="irA('alertas')">Gestionar alertas</button>
+  </div>
+}
+
+<!-- Indicadores -->
+<div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="tarjeta p-5">
+    <p class="text-xs font-semibold tracking-wide text-tenue uppercase">Insumos activos</p>
+    <p class="mt-2 font-display text-4xl">{{ resumen()?.totalInsumosActivos ?? '—' }}</p>
+    <p class="text-xs text-tenue">de {{ resumen()?.totalInsumos ?? 0 }} registrados</p>
+  </div>
+  <div class="tarjeta p-5">
+    <p class="text-xs font-semibold tracking-wide text-tenue uppercase">Bajo el mínimo</p>
+    <p class="mt-2 font-display text-4xl" [class.text-peligro]="(resumen()?.insumosBajoStock ?? 0) > 0">{{ resumen()?.insumosBajoStock ?? '—' }}</p>
+    <p class="text-xs text-tenue">requieren reposición</p>
+  </div>
+  <div class="tarjeta p-5">
+    <p class="text-xs font-semibold tracking-wide text-tenue uppercase">Alertas pendientes</p>
+    <p class="mt-2 font-display text-4xl">{{ resumen()?.alertasPendientes ?? '—' }}</p>
+    <p class="text-xs text-tenue">sin atender</p>
+  </div>
+  <div class="tarjeta p-5">
+    <p class="text-xs font-semibold tracking-wide text-tenue uppercase">Productos sin stock</p>
+    <p class="mt-2 font-display text-4xl">{{ resumen()?.productosSinStock ?? '—' }}</p>
+    <a routerLink="/admin/catalogo" class="text-xs text-primario hover:underline">Ver catálogo</a>
+  </div>
+</div>
+
+<!-- Pestañas -->
+<div class="mt-8 flex gap-6 border-b border-borde-suave">
+  <button type="button" class="pestana" [class.pestana-activa]="pestana() === 'insumos'" (click)="irA('insumos')">Insumos</button>
+  <button type="button" class="pestana" [class.pestana-activa]="pestana() === 'kardex'" (click)="irA('kardex')">Kardex de movimientos</button>
+  <button type="button" class="pestana" [class.pestana-activa]="pestana() === 'alertas'" (click)="irA('alertas')">
+    Alertas @if (alertasPendientes().length) { <span class="insignia ml-1 bg-peligro text-white">{{ alertasPendientes().length }}</span> }
+  </button>
+</div>
+
+@switch (pestana()) {
+  @case ('insumos') {
+    <div class="tarjeta mt-4 flex flex-wrap items-end gap-3 p-4">
+      <form class="flex min-w-60 flex-1 gap-2" (ngSubmit)="cargarInsumos()">
+        <div class="relative flex-1">
+          <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">search</span>
+          <input class="campo pl-10!" name="texto" [(ngModel)]="textoInsumo" placeholder="Buscar insumo por nombre" />
+        </div>
+        <button type="submit" class="btn-secundario">Buscar</button>
+      </form>
+      <label class="flex items-center gap-2 pb-2.5 text-sm"><input type="checkbox" class="accent-primario" [(ngModel)]="soloBajoStock" (ngModelChange)="cargarInsumos()" /> Solo bajo el mínimo</label>
+      <label class="flex items-center gap-2 pb-2.5 text-sm"><input type="checkbox" class="accent-primario" [(ngModel)]="verInactivos" (ngModelChange)="cargarInsumos()" /> Incluir inactivos</label>
+    </div>
+
+    <div class="tarjeta mt-4 overflow-hidden">
+      @if (cargandoInsumos()) {
+        <app-estado-vacio [cargando]="true" />
+      } @else if (errorInsumos()) {
+        <app-estado-vacio icono="cloud_off" titulo="No se pudieron cargar los insumos" [detalle]="errorInsumos() ?? ''" />
+      } @else if (insumos().length === 0) {
+        <app-estado-vacio icono="inventory_2" titulo="Sin insumos" detalle="Registra los materiales que usas para elaborar tus productos." />
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="tabla">
+            <thead><tr><th>Insumo</th><th>Unidad</th><th class="text-right">Stock actual</th><th class="text-right">Mínimo</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
+            <tbody>
+              @for (i of insumos(); track i.idInsumo) {
+                <tr [class.opacity-60]="!i.activo">
+                  <td class="font-semibold">{{ i.nombre }} @if (!i.activo) { <span class="insignia ml-1 bg-superficie-baja text-tenue">Inactivo</span> }</td>
+                  <td>{{ i.unidadMedida?.nombre }} ({{ i.unidadMedida?.abreviatura }})</td>
+                  <td class="text-right font-semibold" [class.text-peligro]="nivel(i) !== 'optimo'">
+                    {{ i.stockActual | number: '1.0-2' }}
+                    @if (nivel(i) !== 'optimo' && i.stockMinimo > i.stockActual) {
+                      <span class="block text-xs font-normal">(faltan {{ i.stockMinimo - i.stockActual | number: '1.0-2' }})</span>
+                    }
+                  </td>
+                  <td class="text-right">{{ i.stockMinimo | number: '1.0-2' }}</td>
+                  <td>
+                    @switch (nivel(i)) {
+                      @case ('critico') { <span class="insignia bg-peligro-suave text-peligro">Crítico</span> }
+                      @case ('bajo') { <span class="insignia bg-aviso-suave text-aviso">Stock bajo</span> }
+                      @default { <span class="insignia bg-exito-suave text-exito">Óptimo</span> }
+                    }
+                  </td>
+                  <td class="text-right whitespace-nowrap">
+                    @if (i.activo) {
+                      <button type="button" class="btn-primario btn-sm" (click)="abrirMovimiento(i, nivel(i) === 'optimo' ? 'SALIDA' : 'ENTRADA')">
+                        {{ nivel(i) === 'optimo' ? 'Movimiento' : 'Reponer' }}
+                      </button>
+                    }
+                    <button type="button" class="btn-secundario btn-sm ml-1" (click)="abrirInsumo(i)">Editar</button>
+                    <button type="button" class="btn-texto ml-2" (click)="cambiarEstadoInsumo(i)">{{ i.activo ? 'Desactivar' : 'Activar' }}</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  @case ('kardex') {
+    <div class="tarjeta mt-4 flex flex-wrap items-end gap-3 p-4">
+      <div>
+        <label class="etiqueta" for="kin">Insumo</label>
+        <select id="kin" class="campo" [(ngModel)]="kardexInsumo">
+          <option [ngValue]="null">Todos</option>
+          @for (i of insumos(); track i.idInsumo) { <option [ngValue]="i.idInsumo">{{ i.nombre }}</option> }
+        </select>
+      </div>
+      <div>
+        <label class="etiqueta" for="kti">Tipo</label>
+        <select id="kti" class="campo" [(ngModel)]="kardexTipo">
+          <option [ngValue]="null">Todos</option>
+          <option [ngValue]="'ENTRADA'">Entrada</option>
+          <option [ngValue]="'SALIDA'">Salida</option>
+          <option [ngValue]="'AJUSTE'">Ajuste</option>
+        </select>
+      </div>
+      <div><label class="etiqueta" for="kde">Desde</label><input id="kde" type="date" class="campo" [(ngModel)]="kardexDesde" /></div>
+      <div><label class="etiqueta" for="kha">Hasta</label><input id="kha" type="date" class="campo" [(ngModel)]="kardexHasta" /></div>
+      <button type="button" class="btn-primario" (click)="cargarKardex()">Filtrar</button>
+      <button type="button" class="btn-secundario ml-auto" [disabled]="movimientos().length === 0" (click)="exportarKardex()">
+        <span class="material-symbols-outlined">download</span> Descargar kardex
+      </button>
+    </div>
+
+    <div class="tarjeta mt-4 overflow-hidden">
+      @if (cargandoKardex()) {
+        <app-estado-vacio [cargando]="true" />
+      } @else if (movimientos().length === 0) {
+        <app-estado-vacio icono="history" titulo="Sin movimientos" detalle="No hay movimientos con estos filtros." />
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="tabla">
+            <thead><tr><th>Fecha</th><th>Insumo</th><th>Tipo</th><th class="text-right">Cantidad</th><th class="text-right">Stock resultante</th><th>Pedido</th><th>Usuario</th><th>Motivo</th></tr></thead>
+            <tbody>
+              @for (m of movimientos(); track m.idMovimientoInventario) {
+                <tr>
+                  <td class="text-xs whitespace-nowrap">{{ m.fechaMovimiento | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="font-semibold">{{ m.nombreInsumo }}</td>
+                  <td>
+                    <span class="insignia"
+                      [class.bg-exito-suave]="m.tipoMovimiento === 'ENTRADA'" [class.text-exito]="m.tipoMovimiento === 'ENTRADA'"
+                      [class.bg-peligro-suave]="m.tipoMovimiento === 'SALIDA'" [class.text-peligro]="m.tipoMovimiento === 'SALIDA'"
+                      [class.bg-azul-suave]="m.tipoMovimiento === 'AJUSTE'" [class.text-azul]="m.tipoMovimiento === 'AJUSTE'">{{ m.tipoMovimiento }}</span>
+                  </td>
+                  <td class="text-right">{{ m.tipoMovimiento === 'SALIDA' ? '−' : m.tipoMovimiento === 'ENTRADA' ? '+' : '=' }}{{ m.cantidad | number: '1.0-2' }}</td>
+                  <td class="text-right font-semibold">{{ m.stockResultante | number: '1.0-2' }}</td>
+                  <td>@if (m.idPedido) { <a [routerLink]="['/admin/pedidos', m.idPedido]" class="text-primario hover:underline">{{ m.codigoPedido }}</a> } @else { — }</td>
+                  <td class="text-xs">{{ m.username ?? '—' }}</td>
+                  <td class="max-w-56 text-xs text-tinta-suave">{{ m.motivo }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  @case ('alertas') {
+    <div class="mt-4 flex gap-2">
+      @for (op of [{ v: 'PENDIENTE', t: 'Pendientes' }, { v: 'ATENDIDA', t: 'Atendidas' }, { v: null, t: 'Todas' }]; track op.t) {
+        <button type="button" class="rounded-full border px-4 py-1.5 text-sm font-semibold"
+          [class.border-primario]="filtroAlerta === op.v" [class.bg-primario]="filtroAlerta === op.v" [class.text-white]="filtroAlerta === op.v"
+          [class.border-borde]="filtroAlerta !== op.v" (click)="filtroAlerta = $any(op.v); cargarAlertas()">{{ op.t }}</button>
+      }
+    </div>
+    <div class="tarjeta mt-4 overflow-hidden">
+      @if (cargandoAlertas()) {
+        <app-estado-vacio [cargando]="true" />
+      } @else if (alertas().length === 0) {
+        <app-estado-vacio icono="notifications_off" titulo="Sin alertas" detalle="Las alertas se generan solas cuando un insumo llega a su stock mínimo." />
+      } @else {
+        <table class="tabla">
+          <thead><tr><th>Insumo</th><th class="text-right">Stock al generar</th><th class="text-right">Mínimo</th><th>Generada</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
+          <tbody>
+            @for (a of alertas(); track a.idAlertaStock) {
+              <tr>
+                <td class="font-semibold">{{ a.nombreInsumo }}</td>
+                <td class="text-right text-peligro">{{ a.stockAlGenerar | number: '1.0-2' }}</td>
+                <td class="text-right">{{ a.stockMinimo | number: '1.0-2' }}</td>
+                <td class="text-xs">{{ a.fechaGeneracion | date: 'dd/MM/yyyy HH:mm' }}
+                  @if (a.fechaAtencion) { <span class="block text-tenue">Atendida: {{ a.fechaAtencion | date: 'dd/MM HH:mm' }}</span> }</td>
+                <td><app-insignia-estado [estado]="a.estado" /></td>
+                <td class="text-right whitespace-nowrap">
+                  @if (a.estado === 'PENDIENTE') {
+                    <button type="button" class="btn-primario btn-sm" (click)="reponer(a)">Reponer</button>
+                    <button type="button" class="btn-secundario btn-sm ml-1" (click)="atender(a)">Marcar atendida</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+}
+
+<!-- Modal: insumo -->
+@if (editandoInsumo(); as ins) {
+  <app-modal [titulo]="ins === 'nuevo' ? 'Nuevo insumo' : 'Editar insumo'" sobretitulo="Inventario" (cerrar)="editandoInsumo.set(null)">
+    <form [formGroup]="formInsumo" (ngSubmit)="guardarInsumo()" class="space-y-4">
+      <div>
+        <label class="etiqueta" for="inom">Nombre *</label>
+        <input id="inom" class="campo" formControlName="nombre" placeholder="Ej.: Rosas rojas" />
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="etiqueta" for="iuni">Unidad de medida *</label>
+          <select id="iuni" class="campo" formControlName="idUnidadMedida">
+            <option [ngValue]="0">Elegir…</option>
+            @for (u of unidades(); track u.idUnidadMedida) { <option [ngValue]="u.idUnidadMedida">{{ u.nombre }} ({{ u.abreviatura }})</option> }
+          </select>
+        </div>
+        <div>
+          <label class="etiqueta" for="imin">Stock mínimo *</label>
+          <input id="imin" type="number" min="0" step="0.01" class="campo" formControlName="stockMinimo" />
+        </div>
+      </div>
+      @if (ins === 'nuevo') {
+        <p class="text-xs text-tenue">El insumo se crea con stock 0. Luego registra una ENTRADA para cargar el stock inicial.</p>
+      }
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-secundario" (click)="editandoInsumo.set(null)">Cancelar</button>
+        <button type="submit" class="btn-primario" [disabled]="guardando()">Guardar</button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+<!-- Modal: movimiento -->
+@if (registrandoMovimiento()) {
+  <app-modal titulo="Registrar movimiento" sobretitulo="Kardex" (cerrar)="registrandoMovimiento.set(false)">
+    <form [formGroup]="formMovimiento" (ngSubmit)="guardarMovimiento()" class="space-y-4">
+      <div class="grid grid-cols-3 gap-2 text-sm">
+        @for (t of ['ENTRADA', 'SALIDA', 'AJUSTE']; track t) {
+          <button type="button" class="rounded-lg border py-2 font-semibold"
+            [class.border-primario]="formMovimiento.controls.tipoMovimiento.value === t" [class.bg-crema-suave]="formMovimiento.controls.tipoMovimiento.value === t"
+            [class.border-borde]="formMovimiento.controls.tipoMovimiento.value !== t" (click)="formMovimiento.controls.tipoMovimiento.setValue($any(t))">{{ t }}</button>
+        }
+      </div>
+      <div>
+        <label class="etiqueta" for="min">Insumo *</label>
+        <select id="min" class="campo" formControlName="idInsumo">
+          <option [ngValue]="0">Elegir…</option>
+          @for (i of insumosActivos(); track i.idInsumo) {
+            <option [ngValue]="i.idInsumo">{{ i.nombre }} — stock {{ i.stockActual | number: '1.0-2' }} {{ i.unidadMedida?.abreviatura }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="etiqueta" for="mcan">{{ formMovimiento.controls.tipoMovimiento.value === 'AJUSTE' ? 'Nuevo stock (conteo físico) *' : 'Cantidad *' }}</label>
+        <input id="mcan" type="number" min="0.01" step="0.01" class="campo" formControlName="cantidad" />
+        @if (formMovimiento.controls.tipoMovimiento.value === 'AJUSTE') {
+          <p class="mt-1 text-xs text-tenue">En un ajuste el stock se reemplaza por este valor.</p>
+        }
+        @if (insumoDelMovimiento(); as im) {
+          <p class="mt-1 text-xs text-tenue">Stock actual: {{ im.stockActual | number: '1.0-2' }} {{ im.unidadMedida?.abreviatura }} · mínimo {{ im.stockMinimo | number: '1.0-2' }}</p>
+        }
+      </div>
+      @if (formMovimiento.controls.tipoMovimiento.value === 'SALIDA') {
+        <div>
+          <label class="etiqueta" for="mped">Pedido (opcional)</label>
+          <select id="mped" class="campo" formControlName="idPedido">
+            <option [ngValue]="0">Sin pedido</option>
+            @for (p of pedidosAbiertos(); track p.idPedido) { <option [ngValue]="p.idPedido">{{ p.codigoPedido }} — {{ p.nombreCliente }}</option> }
+          </select>
+        </div>
+      }
+      <div>
+        <label class="etiqueta" for="mmot">Motivo</label>
+        <input id="mmot" class="campo" formControlName="motivo" placeholder="Ej.: compra en mercado, merma, conteo mensual…" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-secundario" (click)="registrandoMovimiento.set(false)">Cancelar</button>
+        <button type="submit" class="btn-primario" [disabled]="guardando()">Registrar</button>
+      </div>
+    </form>
+  </app-modal>
+}

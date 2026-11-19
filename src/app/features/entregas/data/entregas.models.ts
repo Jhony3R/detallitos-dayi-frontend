@@ -1,0 +1,75 @@
+import { Persona } from '../../../shared/models/comun.models';
+import { Direccion } from '../../clientes/data/clientes.models';
+
+export type NombreEstadoEntrega = 'PROGRAMADA' | 'REPROGRAMADA' | 'EN_RUTA' | 'ENTREGADA' | 'CANCELADA';
+
+/** Transiciones que acepta PATCH /api/entrega/{id}/estado (copiadas de EntregaServiceImpl). */
+export const TRANSICIONES_ENTREGA: Record<string, NombreEstadoEntrega[]> = {
+  PROGRAMADA: ['EN_RUTA', 'CANCELADA'],
+  REPROGRAMADA: ['EN_RUTA', 'CANCELADA'],
+  EN_RUTA: ['ENTREGADA', 'CANCELADA'],
+};
+
+export interface EstadoEntrega {
+  idEstadoEntrega: number;
+  nombre: NombreEstadoEntrega | string;
+  descripcion: string | null;
+  activo: boolean;
+}
+
+export interface Repartidor {
+  idRepartidor: number;
+  persona: Persona;
+  activo: boolean;
+}
+
+export interface Entrega {
+  idEntrega: number;
+  idPedido: number;
+  codigoPedido: string;
+  nombreCliente: string;
+  estado: EstadoEntrega;
+  repartidor: Repartidor | null;
+  direccion: Direccion;
+  fechaEntrega: string;
+  horaAproximada: string;
+  fechaEntregaReal: string | null;
+  observaciones: string | null;
+  fechaCreacion: string | null;
+  fechaActualizacion: string | null;
+}
+
+export interface EntregaRequest {
+  idPedido: number;
+  idRepartidor: number | null;
+  idDireccionCliente: number;
+  fechaEntrega: string;
+  horaAproximada: string;
+  observaciones: string | null;
+}
+
+export interface EntregaActualizarRequest {
+  idRepartidor: number | null;
+  idDireccionCliente: number;
+  fechaEntrega: string;
+  horaAproximada: string;
+  observaciones: string | null;
+}
+
+export interface Notificacion {
+  idNotificacionRepartidor: number;
+  idEntrega: number;
+  idRepartidor: number;
+  mensaje: string;
+  canal: 'WHATSAPP' | 'SMS' | 'SISTEMA';
+  estadoEnvio: 'PENDIENTE' | 'ENVIADA' | 'FALLIDA';
+  fechaEnvio: string | null;
+  fechaCreacion: string | null;
+}
+
+export interface FiltrosEntrega {
+  idEstadoEntrega?: number | null;
+  idRepartidor?: number | null;
+  desde?: string | null;
+  hasta?: string | null;
+}

@@ -1,0 +1,40 @@
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
+import { CarritoService, ItemCarrito, subtotalItem } from '../../data/carrito.service';
+
+/** Carrito (pantalla que no estaba en los bocetos). */
+@Component({
+  selector: 'app-carrito',
+  imports: [RouterLink, SolesPipe, EstadoVacio],
+  templateUrl: './carrito.html',
+})
+export class Carrito {
+  protected readonly carrito = inject(CarritoService);
+  protected readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+
+  protected readonly subtotal = subtotalItem;
+
+  /** La imagen se perdió al recargar la página (los archivos no se guardan en el navegador). */
+  protected imagenPerdida(item: ItemCarrito): boolean {
+    return !!item.nombreImagenReferencia && !this.carrito.archivoDe(item.uid);
+  }
+
+  protected adjuntar(item: ItemCarrito, evento: Event): void {
+    const entrada = evento.target as HTMLInputElement;
+    const archivo = entrada.files?.[0] ?? null;
+    entrada.value = '';
+    if (!archivo) {
+      return;
+    }
+    if (!['image/jpeg', 'image/png'].includes(archivo.type) || archivo.size > 5 * 1024 * 1024) {
+      this.toast.error('La imagen debe ser JPG o PNG y pesar como máximo 5 MB.');
+      return;
+    }
+    this.carrito.adjuntar(item.uid, archivo);
+  }
+}

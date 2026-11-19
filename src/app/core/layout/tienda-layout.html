@@ -1,0 +1,86 @@
+<div class="flex min-h-dvh flex-col">
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-noche text-white">
+    <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <a routerLink="/catalogo" class="flex flex-col leading-none">
+        <span class="font-display text-xl font-semibold tracking-wide">DETALLITOS DAYI</span>
+        <span class="text-[10px] tracking-[0.25em] text-oro uppercase">Regalos con detalle</span>
+      </a>
+
+      <nav class="ml-6 hidden items-center gap-6 text-sm md:flex">
+        <a routerLink="/catalogo" routerLinkActive="text-oro" class="hover:text-oro">Catálogo</a>
+        @if (auth.esCliente()) {
+          <a routerLink="/mis-pedidos" routerLinkActive="text-oro" class="hover:text-oro">Mis pedidos</a>
+        }
+        @if (auth.esAdmin()) {
+          <a routerLink="/admin/pedidos" class="hover:text-oro">Consola de administración</a>
+        }
+      </nav>
+
+      <div class="ml-auto flex items-center gap-2">
+        <a
+          routerLink="/carrito"
+          class="flex items-center gap-2 rounded-lg bg-primario px-3 py-2 text-sm font-semibold hover:bg-primario-claro"
+          aria-label="Ver carrito"
+        >
+          <span class="material-symbols-outlined">shopping_bag</span>
+          <span class="hidden sm:inline">Mi carrito</span>
+          <span class="rounded-full bg-white/20 px-2 text-xs">{{ carrito.cantidadTotal() }}</span>
+        </a>
+
+        <div class="relative">
+          <button
+            type="button"
+            class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+            (click)="menuAbierto.set(!menuAbierto())"
+            aria-label="Menú de usuario"
+          >
+            <span class="material-symbols-outlined">person</span>
+          </button>
+          @if (menuAbierto()) {
+            <div class="tarjeta absolute right-0 mt-2 w-60 p-2 text-sm text-tinta shadow-xl">
+              @if (auth.autenticado()) {
+                <p class="px-3 py-2 text-xs text-tenue">
+                  Hola, <strong class="text-tinta">{{ auth.nombreCorto() }}</strong>
+                </p>
+                @if (auth.esCliente()) {
+                  <a routerLink="/mis-pedidos" (click)="menuAbierto.set(false)" class="block rounded-lg px-3 py-2 hover:bg-superficie-baja">Mis pedidos</a>
+                }
+                @if (auth.esAdmin()) {
+                  <a routerLink="/admin/pedidos" (click)="menuAbierto.set(false)" class="block rounded-lg px-3 py-2 hover:bg-superficie-baja">Consola de administración</a>
+                }
+                <button type="button" (click)="salir()" class="block w-full rounded-lg px-3 py-2 text-left text-peligro hover:bg-peligro-suave">Cerrar sesión</button>
+              } @else {
+                <a routerLink="/acceso" (click)="menuAbierto.set(false)" class="block rounded-lg px-3 py-2 hover:bg-superficie-baja">Iniciar sesión</a>
+                <a routerLink="/acceso" [queryParams]="{ modo: 'registro' }" (click)="menuAbierto.set(false)" class="block rounded-lg px-3 py-2 hover:bg-superficie-baja">Crear cuenta</a>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <nav class="flex gap-5 border-t border-white/10 px-4 py-2 text-sm md:hidden">
+      <a routerLink="/catalogo" routerLinkActive="text-oro">Catálogo</a>
+      @if (auth.esCliente()) {
+        <a routerLink="/mis-pedidos" routerLinkActive="text-oro">Mis pedidos</a>
+      }
+      @if (auth.esAdmin()) {
+        <a routerLink="/admin/pedidos">Administración</a>
+      }
+    </nav>
+  </header>
+
+  <main class="flex-1">
+    <router-outlet />
+  </main>
+
+  <footer class="bg-noche text-white/70">
+    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-end md:justify-between">
+      <div>
+        <p class="font-display text-xl text-white">DETALLITOS DAYI</p>
+        <p class="mt-1 text-sm">Regalos y arreglos personalizados, hechos a mano para cada ocasión.</p>
+      </div>
+      <p class="text-xs">© {{ anio }} Detallitos Dayi. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+</div>

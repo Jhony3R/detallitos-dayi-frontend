@@ -1,0 +1,133 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="sobretitulo">Taller · Pedidos</p>
+    <h1 class="mt-1 text-3xl font-semibold sm:text-4xl">Gestión de pedidos</h1>
+    <p class="mt-1 text-sm text-tenue">Pedidos registrados, su avance en el taller y lo que falta cobrar.</p>
+  </div>
+  <div class="flex gap-2">
+    <button type="button" class="btn-secundario" (click)="exportar()" [disabled]="visibles().length === 0">
+      <span class="material-symbols-outlined">download</span> Exportar CSV
+    </button>
+    <a routerLink="/admin/pedidos/nuevo" class="btn-primario">
+      <span class="material-symbols-outlined">add_circle</span> Registrar pedido
+    </a>
+  </div>
+</div>
+
+<!-- Indicadores -->
+<div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <button type="button" class="tarjeta p-5 text-left transition hover:border-primario" (click)="filtrarEstado('PENDIENTE')">
+    <p class="flex items-center justify-between text-xs font-semibold tracking-wide text-tenue uppercase">Pendientes <span class="material-symbols-outlined text-aviso">hourglass_top</span></p>
+    <p class="mt-2 font-display text-4xl">{{ conteo()['PENDIENTE'] ?? 0 }}</p>
+    <p class="text-xs text-tenue">{{ sinAdelanto() }} sin adelanto completo</p>
+  </button>
+  <button type="button" class="tarjeta p-5 text-left transition hover:border-primario" (click)="filtrarEstado('EN_PREPARACION')">
+    <p class="flex items-center justify-between text-xs font-semibold tracking-wide text-tenue uppercase">En preparación <span class="material-symbols-outlined text-primario">local_florist</span></p>
+    <p class="mt-2 font-display text-4xl">{{ conteo()['EN_PREPARACION'] ?? 0 }}</p>
+    <p class="text-xs text-tenue">en el taller</p>
+  </button>
+  <button type="button" class="tarjeta p-5 text-left transition hover:border-primario" (click)="filtrarEstado('LISTO')">
+    <p class="flex items-center justify-between text-xs font-semibold tracking-wide text-tenue uppercase">Listos para entrega <span class="material-symbols-outlined text-azul">inventory_2</span></p>
+    <p class="mt-2 font-display text-4xl">{{ conteo()['LISTO'] ?? 0 }}</p>
+    <p class="text-xs text-tenue">esperando despacho</p>
+  </button>
+  <a routerLink="/admin/inventario" [queryParams]="{ pestana: 'alertas' }" class="tarjeta block p-5 transition hover:border-peligro"
+    [class.border-peligro]="(resumenInv()?.alertasPendientes ?? 0) > 0">
+    <p class="flex items-center justify-between text-xs font-semibold tracking-wide text-tenue uppercase">Alertas de stock <span class="material-symbols-outlined text-peligro">warning</span></p>
+    <p class="mt-2 font-display text-4xl">{{ resumenInv()?.alertasPendientes ?? '—' }}</p>
+    <p class="text-xs text-tenue">{{ resumenInv()?.insumosBajoStock ?? 0 }} insumos bajo el mínimo</p>
+  </a>
+</div>
+
+<!-- Filtros -->
+<div class="tarjeta mt-6 flex flex-wrap items-end gap-3 p-4">
+  <div class="min-w-56 flex-1">
+    <label class="etiqueta" for="buscar">Buscar</label>
+    <div class="relative">
+      <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">search</span>
+      <input id="buscar" class="campo pl-10!" [ngModel]="texto()" (ngModelChange)="texto.set($event)" placeholder="Código, cliente o producto" />
+    </div>
+  </div>
+  <div>
+    <label class="etiqueta" for="estado">Estado</label>
+    <select id="estado" class="campo" [(ngModel)]="idEstado" (ngModelChange)="cargar()">
+      <option [ngValue]="null">Todos</option>
+      @for (e of estados(); track e.idEstadoPedido) {
+        <option [ngValue]="e.idEstadoPedido">{{ e.nombre }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label class="etiqueta" for="desde">Desde</label>
+    <input id="desde" type="date" class="campo" [(ngModel)]="desde" (change)="cargar()" />
+  </div>
+  <div>
+    <label class="etiqueta" for="hasta">Hasta</label>
+    <input id="hasta" type="date" class="campo" [(ngModel)]="hasta" (change)="cargar()" />
+  </div>
+  <button type="button" class="btn-secundario" (click)="soloHoy()">Hoy</button>
+  <button type="button" class="btn-secundario" (click)="limpiar()">Limpiar</button>
+</div>
+
+<!-- Tabla -->
+<div class="tarjeta mt-4 overflow-hidden">
+  @if (cargando()) {
+    <app-estado-vacio [cargando]="true" />
+  } @else if (error()) {
+    <app-estado-vacio icono="cloud_off" titulo="No se pudieron cargar los pedidos" [detalle]="error() ?? ''">
+      <button type="button" class="btn-secundario mt-3" (click)="cargar()">Reintentar</button>
+    </app-estado-vacio>
+  } @else if (visibles().length === 0) {
+    <app-estado-vacio icono="receipt_long" titulo="No hay pedidos con estos filtros" />
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Código y fecha</th>
+            <th>Cliente</th>
+            <th>Productos</th>
+            <th>Estado</th>
+            <th>Liquidación</th>
+            <th class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of visibles(); track p.idPedido) {
+            <tr>
+              <td>
+                <a [routerLink]="['/admin/pedidos', p.idPedido]" class="font-bold text-primario hover:underline">{{ p.codigoPedido }}</a>
+                <p class="text-xs text-tenue">{{ p.fechaPedido | date: 'dd/MM/yyyy HH:mm' }}</p>
+              </td>
+              <td class="font-semibold">{{ p.nombreCliente }}</td>
+              <td class="max-w-72">
+                @for (d of p.detalles; track d.idDetallePedido) {
+                  <p class="truncate">{{ d.nombreProducto }} × {{ d.cantidad }}</p>
+                  @if (d.complementos.length) {
+                    <p class="truncate text-xs text-tenue">+ {{ d.complementos.length }} complemento(s)</p>
+                  }
+                }
+              </td>
+              <td><app-insignia-estado [estado]="p.estado.nombre" /></td>
+              <td class="text-xs whitespace-nowrap">
+                <p>Total: <strong class="text-sm">{{ p.total | soles }}</strong></p>
+                <p [class.text-exito]="pagado(p) >= p.montoAdelanto" [class.text-aviso]="pagado(p) < p.montoAdelanto">Pagado: {{ pagado(p) | soles }}</p>
+                <p class="text-tenue">Saldo: {{ p.saldoPendiente | soles }}</p>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <a [routerLink]="['/admin/pedidos', p.idPedido]" class="btn-secundario btn-sm">Ver detalle</a>
+                <button type="button" class="btn-primario btn-sm ml-1" (click)="cambiando.set(p)"
+                  [disabled]="p.estado.nombre === 'ENTREGADO' || p.estado.nombre === 'CANCELADO'">Cambiar estado</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="border-t border-borde-suave px-4 py-3 text-xs text-tenue">Mostrando {{ visibles().length }} de {{ pedidos().length }} pedidos</p>
+  }
+</div>
+
+@if (cambiando(); as p) {
+  <app-cambiar-estado-pedido [pedido]="p" [estados]="estados()" (cambiado)="actualizado($event)" (cerrar)="cambiando.set(null)" />
+}

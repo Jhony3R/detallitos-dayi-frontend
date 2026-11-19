@@ -1,0 +1,91 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="sobretitulo">Despacho</p>
+    <h1 class="mt-1 text-3xl font-semibold sm:text-4xl">Repartidores</h1>
+    <p class="mt-1 text-sm text-tenue">Personas a las que se les asignan las entregas y reciben los avisos.</p>
+  </div>
+  <button type="button" class="btn-primario" (click)="abrir()"><span class="material-symbols-outlined">person_add</span> Nuevo repartidor</button>
+</div>
+
+<div class="tarjeta mt-6 overflow-hidden">
+  @if (cargando()) {
+    <app-estado-vacio [cargando]="true" />
+  } @else if (error()) {
+    <app-estado-vacio icono="cloud_off" titulo="No se pudieron cargar los repartidores" [detalle]="error() ?? ''" />
+  } @else if (repartidores().length === 0) {
+    <app-estado-vacio icono="two_wheeler" titulo="Aún no hay repartidores" detalle="Registra al menos uno para asignarle entregas." />
+  } @else {
+    <table class="tabla">
+      <thead><tr><th>Repartidor</th><th>Teléfono</th><th>Correo</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
+      <tbody>
+        @for (r of repartidores(); track r.idRepartidor) {
+          <tr [class.opacity-60]="!r.activo">
+            <td class="font-semibold">
+              <span class="flex items-center gap-2"><span class="material-symbols-outlined text-primario">two_wheeler</span> {{ r.persona.nombreCompleto }}</span>
+            </td>
+            <td>
+              @if (r.persona.telefono) {
+                <a class="text-primario hover:underline" [href]="'https://wa.me/51' + r.persona.telefono" target="_blank" rel="noopener">{{ r.persona.telefono }}</a>
+              } @else { — }
+            </td>
+            <td>{{ r.persona.correo || '—' }}</td>
+            <td><app-insignia-estado [estado]="r.activo ? 'ACTIVO' : 'INACTIVO'" /></td>
+            <td class="text-right"><button type="button" class="btn-texto" (click)="cambiarEstado(r)">{{ r.activo ? 'Desactivar' : 'Activar' }}</button></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+@if (creando()) {
+  <app-modal titulo="Nuevo repartidor" sobretitulo="Despacho" (cerrar)="creando.set(false)">
+    <div class="mb-4 grid grid-cols-2 rounded-xl bg-superficie-baja p-1 text-sm font-semibold">
+      <button type="button" class="rounded-lg py-2" [class.bg-superficie]="modo() === 'nueva'" (click)="modo.set('nueva')">Persona nueva</button>
+      <button type="button" class="rounded-lg py-2" [class.bg-superficie]="modo() === 'existente'" (click)="modo.set('existente')">Persona ya registrada</button>
+    </div>
+
+    @if (modo() === 'nueva') {
+      <form [formGroup]="form" (ngSubmit)="guardar()" class="grid grid-cols-2 gap-4">
+        <div class="col-span-2">
+          <label class="etiqueta" for="rnom">Nombres *</label>
+          <input id="rnom" class="campo" formControlName="nombres" />
+          @if (invalido('nombres')) { <p class="campo-error">Obligatorio.</p> }
+        </div>
+        <div>
+          <label class="etiqueta" for="rapp">Apellido paterno *</label>
+          <input id="rapp" class="campo" formControlName="apellidoPaterno" />
+          @if (invalido('apellidoPaterno')) { <p class="campo-error">Obligatorio.</p> }
+        </div>
+        <div>
+          <label class="etiqueta" for="rapm">Apellido materno</label>
+          <input id="rapm" class="campo" formControlName="apellidoMaterno" />
+        </div>
+        <div>
+          <label class="etiqueta" for="rtel">Teléfono / WhatsApp *</label>
+          <input id="rtel" class="campo" formControlName="telefono" inputmode="tel" />
+          @if (invalido('telefono')) { <p class="campo-error">Número válido de 9 dígitos.</p> }
+        </div>
+        <div>
+          <label class="etiqueta" for="rcor">Correo</label>
+          <input id="rcor" type="email" class="campo" formControlName="correo" />
+        </div>
+        <div class="col-span-2 flex justify-end gap-2">
+          <button type="button" class="btn-secundario" (click)="creando.set(false)">Cancelar</button>
+          <button type="submit" class="btn-primario" [disabled]="guardando()">Registrar</button>
+        </div>
+      </form>
+    } @else {
+      <label class="etiqueta" for="rper">Persona</label>
+      <select id="rper" class="campo" [(ngModel)]="idPersonaExistente">
+        <option [ngValue]="null">Elegir…</option>
+        @for (p of personasDisponibles(); track p.idPersona) { <option [ngValue]="p.idPersona">{{ p.nombreCompleto }} — {{ p.telefono || 'sin teléfono' }}</option> }
+      </select>
+      <p class="mt-2 text-xs text-tenue">Útil si el repartidor ya está registrado como cliente o usuario (una persona puede tener varios roles).</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" class="btn-secundario" (click)="creando.set(false)">Cancelar</button>
+        <button type="button" class="btn-primario" [disabled]="guardando()" (click)="guardar()">Registrar</button>
+      </div>
+    }
+  </app-modal>
+}

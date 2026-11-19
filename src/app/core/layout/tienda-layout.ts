@@ -1,0 +1,22 @@
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
+import { CarritoService } from '../../features/pedidos/data/carrito.service';
+
+/** Marco de la tienda: cabecera con navegación y carrito, y pie de página. */
+@Component({
+  selector: 'app-tienda-layout',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  templateUrl: './tienda-layout.html',
+})
+export class TiendaLayout {
+  protected readonly auth = inject(AuthService);
+  protected readonly carrito = inject(CarritoService);
+  protected readonly menuAbierto = signal(false);
+  protected readonly anio = new Date().getFullYear();
+
+  protected salir(): void {
+    this.menuAbierto.set(false);
+    this.auth.cerrarSesion();
+  }
+}

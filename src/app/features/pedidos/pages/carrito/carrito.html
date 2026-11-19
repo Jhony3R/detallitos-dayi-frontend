@@ -1,0 +1,98 @@
+<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+  <a routerLink="/catalogo" class="btn-texto"><span class="material-symbols-outlined">arrow_back</span> Seguir comprando</a>
+  <h1 class="mt-3 text-4xl font-semibold">Mi carrito</h1>
+
+  @if (carrito.vacio()) {
+    <div class="tarjeta mt-6">
+      <app-estado-vacio icono="shopping_bag" titulo="Tu carrito está vacío" detalle="Elige un regalo del catálogo y personalízalo a tu gusto.">
+        <a routerLink="/catalogo" class="btn-primario mt-4">Ir al catálogo</a>
+      </app-estado-vacio>
+    </div>
+  } @else {
+    <div class="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem]">
+      <section class="space-y-4">
+        @for (item of carrito.items(); track item.uid) {
+          <article class="tarjeta flex flex-col gap-4 p-4 sm:flex-row">
+            <div class="h-28 w-full shrink-0 overflow-hidden rounded-xl bg-superficie-baja sm:w-28">
+              @if (item.imagen) {
+                <img [src]="item.imagen" [alt]="item.nombre" class="h-full w-full object-cover" />
+              } @else {
+                <div class="flex h-full items-center justify-center text-borde"><span class="material-symbols-outlined text-4xl!">redeem</span></div>
+              }
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-3">
+                <h2 class="font-display text-xl font-semibold">{{ item.nombre }}</h2>
+                <p class="font-semibold text-primario">{{ subtotal(item) | soles }}</p>
+              </div>
+              <p class="text-sm text-tenue">{{ item.precioUnitario | soles }} c/u</p>
+
+              <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                @if (item.nombreColor) {
+                  <span class="insignia bg-superficie-baja text-tinta-suave">
+                    <span class="h-3 w-3 rounded-full border border-borde" [style.background-color]="item.codigoHexColor ?? '#ddd'"></span>
+                    {{ item.nombreColor }}
+                  </span>
+                }
+                @for (c of item.complementos; track c.idComplemento) {
+                  <span class="insignia bg-crema text-primario-oscuro">+ {{ c.nombre }} ({{ c.precio | soles }})</span>
+                }
+              </div>
+
+              @if (item.especificaciones) {
+                <p class="mt-2 line-clamp-2 text-sm text-tinta-suave italic">“{{ item.especificaciones }}”</p>
+              }
+
+              @if (item.nombreImagenReferencia) {
+                <p class="mt-2 flex items-center gap-1 text-xs" [class.text-tenue]="!imagenPerdida(item)" [class.text-aviso]="imagenPerdida(item)">
+                  <span class="material-symbols-outlined text-base!">image</span>
+                  {{ item.nombreImagenReferencia }}
+                  @if (imagenPerdida(item)) {
+                    — se perdió al recargar la página.
+                    <label class="btn-texto cursor-pointer">Volver a adjuntar
+                      <input type="file" accept="image/jpeg,image/png" class="hidden" (change)="adjuntar(item, $event)" />
+                    </label>
+                    <button type="button" class="btn-texto text-tenue!" (click)="carrito.adjuntar(item.uid, null)">Quitar</button>
+                  }
+                </p>
+              }
+
+              <div class="mt-3 flex items-center justify-between">
+                <div class="flex items-center gap-1 rounded-lg border border-borde">
+                  <button type="button" class="px-2 py-1 hover:bg-superficie-baja" (click)="carrito.cambiarCantidad(item.uid, item.cantidad - 1)" aria-label="Quitar uno"><span class="material-symbols-outlined">remove</span></button>
+                  <span class="w-8 text-center text-sm font-semibold">{{ item.cantidad }}</span>
+                  <button type="button" class="px-2 py-1 hover:bg-superficie-baja" (click)="carrito.cambiarCantidad(item.uid, item.cantidad + 1)" aria-label="Agregar uno"><span class="material-symbols-outlined">add</span></button>
+                </div>
+                <button type="button" class="btn-texto text-peligro!" (click)="carrito.quitar(item.uid)">
+                  <span class="material-symbols-outlined">delete</span> Quitar
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+
+      <aside class="tarjeta h-fit p-6 lg:sticky lg:top-24">
+        <p class="sobretitulo">Resumen</p>
+        <dl class="mt-4 space-y-2 text-sm">
+          <div class="flex justify-between"><dt>Productos ({{ carrito.cantidadTotal() }})</dt><dd>{{ carrito.total() | soles }}</dd></div>
+          <div class="flex justify-between text-tenue"><dt>Envío</dt><dd>Se coordina con la tienda</dd></div>
+        </dl>
+        <div class="mt-4 flex items-end justify-between border-t border-borde-suave pt-4">
+          <span class="text-sm">Total</span>
+          <span class="font-display text-3xl">{{ carrito.total() | soles }}</span>
+        </div>
+        <div class="mt-4 rounded-xl bg-crema-suave p-4 text-sm">
+          <div class="flex justify-between font-semibold text-primario"><span>Adelanto (50 %)</span><span>{{ carrito.adelanto() | soles }}</span></div>
+          <div class="mt-1 flex justify-between text-tenue"><span>Saldo al recibir</span><span>{{ carrito.total() - carrito.adelanto() | soles }}</span></div>
+        </div>
+        <a routerLink="/checkout" class="btn-primario mt-5 w-full">
+          Continuar con el pedido <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+        @if (!auth.autenticado()) {
+          <p class="mt-3 text-center text-xs text-tenue">Te pediremos iniciar sesión o crear una cuenta.</p>
+        }
+      </aside>
+    </div>
+  }
+</div>

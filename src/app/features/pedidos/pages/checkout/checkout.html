@@ -1,0 +1,219 @@
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      @if (paso() === 1) {
+        <a routerLink="/carrito" class="btn-texto"><span class="material-symbols-outlined">arrow_back</span> Volver al carrito</a>
+      } @else {
+        <button type="button" class="btn-texto" [disabled]="procesando()" (click)="paso.set(1)"><span class="material-symbols-outlined">arrow_back</span> Volver a datos de entrega</button>
+      }
+      <h1 class="mt-2 text-4xl font-semibold">{{ paso() === 1 ? 'Datos y entrega' : 'Pago del adelanto (50 %)' }}</h1>
+    </div>
+    <div class="text-right">
+      <p class="sobretitulo">Paso {{ paso() }} de 2</p>
+      <div class="mt-2 h-1.5 w-48 overflow-hidden rounded-full bg-borde-suave">
+        <div class="h-full rounded-full bg-primario transition-all" [style.width.%]="paso() === 1 ? 50 : 100"></div>
+      </div>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <app-estado-vacio [cargando]="true" />
+  } @else if (errorCarga()) {
+    <div class="tarjeta">
+      <app-estado-vacio icono="cloud_off" titulo="No pudimos cargar tus datos" [detalle]="errorCarga() ?? ''" />
+    </div>
+  } @else {
+    <div class="grid gap-8 lg:grid-cols-[1fr_24rem]">
+      <section class="space-y-6">
+        @if (paso() === 1) {
+          <!-- 1. Datos del cliente -->
+          <div class="tarjeta p-6">
+            <h2 class="flex items-center gap-2 text-xl font-semibold">
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primario font-sans text-sm text-white">1</span> Tus datos
+            </h2>
+            @if (cliente(); as c) {
+              <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+                <div><dt class="etiqueta">Nombre</dt><dd>{{ c.persona.nombreCompleto }}</dd></div>
+                <div><dt class="etiqueta">Teléfono / WhatsApp</dt><dd>{{ c.persona.telefono || '—' }}</dd></div>
+                <div><dt class="etiqueta">Correo</dt><dd>{{ c.persona.correo || '—' }}</dd></div>
+              </dl>
+              @if (!c.persona.telefono) {
+                <p class="mt-3 rounded-lg bg-aviso-suave px-3 py-2 text-sm text-aviso">Tu cuenta no tiene teléfono; la tienda lo necesita para coordinar la entrega.</p>
+              }
+            }
+          </div>
+
+          <!-- 2. Dirección -->
+          <div class="tarjeta p-6">
+            <h2 class="flex items-center gap-2 text-xl font-semibold">
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primario font-sans text-sm text-white">2</span> Dirección de entrega
+            </h2>
+            <div class="mt-4 space-y-3">
+              @for (d of direccionesActivas(); track d.idDireccionCliente) {
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border p-4"
+                  [class.border-primario]="idDireccion() === d.idDireccionCliente" [class.bg-crema-suave]="idDireccion() === d.idDireccionCliente"
+                  [class.border-borde-suave]="idDireccion() !== d.idDireccionCliente">
+                  <input type="radio" name="direccion" class="mt-1 accent-primario" [checked]="idDireccion() === d.idDireccionCliente" (change)="idDireccion.set(d.idDireccionCliente)" />
+                  <span>
+                    <span class="block font-semibold">{{ d.direccion }}</span>
+                    @if (d.referencia) { <span class="block text-sm text-tenue">Ref.: {{ d.referencia }}</span> }
+                    @if (d.esPrincipal) { <span class="insignia mt-1 bg-crema text-primario-oscuro">Principal</span> }
+                  </span>
+                </label>
+              }
+            </div>
+
+            @if (nuevaDireccion()) {
+              <form [formGroup]="formDireccion" (ngSubmit)="guardarDireccion()" class="mt-4 grid gap-4 rounded-xl border border-dashed border-borde p-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                  <label class="etiqueta" for="dir">Dirección exacta *</label>
+                  <input id="dir" formControlName="direccion" class="campo" placeholder="Jr. / Av., número, dpto., distrito" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="etiqueta" for="ref">Referencia</label>
+                  <input id="ref" formControlName="referencia" class="campo" placeholder="Frente al parque, portón blanco…" />
+                </div>
+                <div class="flex gap-2 sm:col-span-2">
+                  <button type="submit" class="btn-primario" [disabled]="guardandoDireccion()">Guardar dirección</button>
+                  @if (direccionesActivas().length > 0) {
+                    <button type="button" class="btn-secundario" (click)="nuevaDireccion.set(false)">Cancelar</button>
+                  }
+                </div>
+              </form>
+            } @else {
+              <button type="button" class="btn-texto mt-4" (click)="nuevaDireccion.set(true)"><span class="material-symbols-outlined">add_location_alt</span> Agregar otra dirección</button>
+            }
+          </div>
+
+          <!-- 3. Fecha y hora -->
+          <div class="tarjeta p-6" [formGroup]="formEntrega">
+            <h2 class="flex items-center gap-2 text-xl font-semibold">
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primario font-sans text-sm text-white">3</span> Fecha y hora de entrega
+            </h2>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label class="etiqueta" for="fecha">Fecha *</label>
+                <input id="fecha" type="date" class="campo" formControlName="fechaEntrega" [min]="hoy" />
+              </div>
+              <div>
+                <label class="etiqueta" for="hora">Hora aproximada *</label>
+                <select id="hora" class="campo" formControlName="horaAproximada">
+                  @for (h of horas; track h) { <option [value]="h">{{ h }}</option> }
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="etiqueta" for="obs">Notas para la tienda</label>
+                <input id="obs" class="campo" formControlName="observaciones" placeholder="Ej.: entregar en portería, es sorpresa…" />
+              </div>
+            </div>
+            <p class="mt-3 text-xs text-tenue">La hora es aproximada; la tienda te confirmará por WhatsApp.</p>
+          </div>
+        } @else {
+          <!-- Paso 2: pago -->
+          <div class="tarjeta p-6">
+            <h2 class="text-xl font-semibold">Medio de pago para el adelanto</h2>
+            @if (medios().length === 0) {
+              <p class="mt-3 text-sm text-tenue">No hay medios de pago activos. Comunícate con la tienda.</p>
+            }
+            <div class="mt-4 grid gap-3 sm:grid-cols-3">
+              @for (m of medios(); track m.idMedioPago) {
+                <button type="button" class="flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition"
+                  [class.border-primario]="medio()?.idMedioPago === m.idMedioPago" [class.bg-crema-suave]="medio()?.idMedioPago === m.idMedioPago"
+                  [class.border-borde-suave]="medio()?.idMedioPago !== m.idMedioPago" (click)="medio.set(m)">
+                  <span class="material-symbols-outlined text-primario">
+                    {{ m.nombre.toUpperCase() === 'EFECTIVO' ? 'payments' : m.nombre.toUpperCase() === 'TRANSFERENCIA' ? 'account_balance' : 'phone_iphone' }}
+                  </span>
+                  <span class="font-semibold">{{ m.nombre }}</span>
+                </button>
+              }
+            </div>
+
+            @if (medio()) {
+              <div class="mt-6 space-y-4" [formGroup]="formPago">
+                @if (pideComprobante()) {
+                  <div>
+                    <label class="etiqueta" for="op">Número de operación *</label>
+                    <input id="op" class="campo" formControlName="numeroOperacion" placeholder="Ej.: 08472910" />
+                  </div>
+                  <div>
+                    <p class="etiqueta">Captura del comprobante *</p>
+                    @if (comprobante()) {
+                      <div class="flex items-center gap-3 rounded-xl border border-exito/40 bg-exito-suave p-3 text-sm">
+                        <span class="material-symbols-outlined text-exito">receipt_long</span>
+                        <span class="flex-1 truncate">{{ comprobante()!.name }}</span>
+                        <button type="button" class="btn-texto text-peligro!" (click)="comprobante.set(null)">Quitar</button>
+                      </div>
+                    } @else {
+                      <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-borde px-4 py-6 text-sm hover:border-primario">
+                        <span class="material-symbols-outlined text-primario">cloud_upload</span> Subir captura (JPG o PNG, máx. 5 MB)
+                        <input type="file" accept="image/jpeg,image/png" class="hidden" (change)="elegirComprobante($event)" />
+                      </label>
+                    }
+                    @if (errorComprobante()) { <p class="campo-error">{{ errorComprobante() }}</p> }
+                  </div>
+                } @else {
+                  <p class="rounded-xl bg-superficie-baja p-4 text-sm text-tinta-suave">
+                    Coordina con la tienda la entrega del adelanto en efectivo. Tu pedido quedará pendiente hasta que se confirme.
+                  </p>
+                  <div>
+                    <label class="etiqueta" for="op2">Referencia (opcional)</label>
+                    <input id="op2" class="campo" formControlName="numeroOperacion" />
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Resumen -->
+      <aside class="tarjeta h-fit p-6 lg:sticky lg:top-24">
+        <p class="sobretitulo">Resumen del pedido</p>
+        <ul class="mt-4 space-y-3 text-sm">
+          @for (i of carrito.items(); track i.uid) {
+            <li class="flex justify-between gap-3">
+              <span>
+                <span class="font-semibold">{{ i.nombre }}</span> × {{ i.cantidad }}
+                @if (i.nombreColor) { <span class="block text-xs text-tenue">Color: {{ i.nombreColor }}</span> }
+                @for (c of i.complementos; track c.idComplemento) { <span class="block text-xs text-tenue">+ {{ c.nombre }}</span> }
+              </span>
+              <span class="whitespace-nowrap">{{ subtotal(i) | soles }}</span>
+            </li>
+          }
+        </ul>
+        @if (paso() === 2 && direccionElegida()) {
+          <div class="mt-4 rounded-xl bg-superficie-baja p-3 text-xs text-tinta-suave">
+            <p class="font-semibold text-tinta">Entrega</p>
+            <p>{{ direccionElegida()!.direccion }}</p>
+            <p>{{ formEntrega.getRawValue().fechaEntrega }} · {{ formEntrega.getRawValue().horaAproximada }} aprox.</p>
+          </div>
+        }
+        <div class="mt-4 flex justify-between border-t border-borde-suave pt-4 text-sm">
+          <span>Total del pedido</span><span class="font-semibold">{{ carrito.total() | soles }}</span>
+        </div>
+        <div class="mt-3 rounded-xl bg-crema-suave p-4">
+          <div class="flex items-end justify-between">
+            <span class="text-sm font-semibold text-primario">Adelanto a pagar (50 %)</span>
+            <span class="font-display text-3xl text-primario">{{ carrito.adelanto() | soles }}</span>
+          </div>
+          <p class="mt-1 text-xs text-tenue">Saldo de {{ carrito.total() - carrito.adelanto() | soles }} al recibir tu pedido.</p>
+        </div>
+
+        @if (paso() === 1) {
+          <button type="button" class="btn-primario mt-5 w-full" (click)="irAlPago()">
+            Continuar al pago <span class="material-symbols-outlined">arrow_forward</span>
+          </button>
+        } @else {
+          <button type="button" class="btn-primario mt-5 w-full" [disabled]="procesando() || !medio()" (click)="confirmar()">
+            @if (procesando()) {
+              <span class="material-symbols-outlined animate-spin">progress_activity</span> {{ progreso() }}
+            } @else {
+              Confirmar pedido y registrar adelanto
+            }
+          </button>
+          <p class="mt-3 text-center text-xs text-tenue">El monto final del adelanto lo calcula la tienda al registrar tu pedido.</p>
+        }
+      </aside>
+    </div>
+  }
+</div>

@@ -1,0 +1,76 @@
+<div class="flex min-h-dvh">
+  <!-- Barra lateral -->
+  <aside
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-noche text-white/80 transition-transform lg:static lg:translate-x-0"
+    [class.-translate-x-full]="!menuMovil()"
+  >
+    <div class="px-6 pt-6 pb-5">
+      <p class="text-[10px] tracking-[0.25em] text-oro uppercase">Consola de gestión</p>
+      <p class="font-display text-xl font-semibold text-white">DETALLITOS DAYI</p>
+    </div>
+
+    <div class="mx-4 mb-4 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-3">
+      <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primario text-white">
+        <span class="material-symbols-outlined">person</span>
+      </span>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold text-white">{{ auth.nombreCorto() }}</p>
+        <p class="text-[11px] tracking-wider text-oro uppercase">{{ auth.rol() }}</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 space-y-1 px-3">
+      @for (e of enlaces; track e.ruta) {
+        <a
+          [routerLink]="e.ruta"
+          routerLinkActive="bg-primario! text-white!"
+          class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5 hover:text-white"
+        >
+          <span class="material-symbols-outlined">{{ e.icono }}</span>
+          {{ e.texto }}
+        </a>
+      }
+    </nav>
+
+    <div class="space-y-1 border-t border-white/10 p-3">
+      <a routerLink="/catalogo" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5 hover:text-white">
+        <span class="material-symbols-outlined">storefront</span> Ver tienda
+      </a>
+      <button type="button" (click)="auth.cerrarSesion()" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-white/5 hover:text-white">
+        <span class="material-symbols-outlined">logout</span> Cerrar sesión
+      </button>
+    </div>
+  </aside>
+
+  @if (menuMovil()) {
+    <div class="fixed inset-0 z-30 bg-noche/50 lg:hidden" (click)="menuMovil.set(false)"></div>
+  }
+
+  <!-- Contenido -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-borde-suave bg-superficie/90 px-4 backdrop-blur sm:px-6">
+      <button type="button" class="lg:hidden" (click)="menuMovil.set(true)" aria-label="Abrir menú">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+      <p class="text-sm text-tenue">Consola de gestión</p>
+      <a
+        routerLink="/admin/inventario"
+        [queryParams]="{ pestana: 'alertas' }"
+        class="relative ml-auto flex h-10 w-10 items-center justify-center rounded-full hover:bg-superficie-baja"
+        aria-label="Alertas de stock"
+        title="Alertas de stock pendientes"
+      >
+        <span class="material-symbols-outlined">notifications</span>
+        @if (alertas() > 0) {
+          <span class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-peligro px-1 text-[10px] font-bold text-white">
+            {{ alertas() }}
+          </span>
+        }
+      </a>
+    </header>
+
+    <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>

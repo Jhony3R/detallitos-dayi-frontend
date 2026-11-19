@@ -1,0 +1,151 @@
+<app-modal [titulo]="actual()?.nombre ?? 'Nuevo producto'" sobretitulo="Ficha del producto" ancho="amplio" (cerrar)="cerrar.emit()">
+  <div class="mb-5 flex gap-6 border-b border-borde-suave">
+    <button type="button" class="pestana" [class.pestana-activa]="pestana() === 'datos'" (click)="pestana.set('datos')">Datos</button>
+    <button type="button" class="pestana" [class.pestana-activa]="pestana() === 'imagenes'" [disabled]="!actual()" (click)="pestana.set('imagenes')">Imágenes</button>
+    <button type="button" class="pestana" [class.pestana-activa]="pestana() === 'receta'" [disabled]="!actual()" (click)="pestana.set('receta')">Receta y stock</button>
+  </div>
+
+  @switch (pestana()) {
+    @case ('datos') {
+      <form [formGroup]="form" (ngSubmit)="guardar()" class="grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="etiqueta" for="pnom">Nombre *</label>
+          <input id="pnom" class="campo" formControlName="nombre" />
+        </div>
+        <div>
+          <label class="etiqueta" for="pcat">Categoría *</label>
+          <select id="pcat" class="campo" formControlName="idCategoriaProducto">
+            <option [ngValue]="0">Elegir…</option>
+            @for (c of categorias(); track c.idCategoriaProducto) { <option [ngValue]="c.idCategoriaProducto">{{ c.nombre }}{{ c.activo ? '' : ' (inactiva)' }}</option> }
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="etiqueta" for="ppre">Precio (S/) *</label>
+            <input id="ppre" type="number" min="0" step="0.01" class="campo" formControlName="precio" />
+          </div>
+          <div>
+            <label class="etiqueta" for="psto">Stock *</label>
+            <input id="psto" type="number" min="0" step="1" class="campo" formControlName="stockDisponible" />
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="etiqueta" for="pdes">Descripción</label>
+          <textarea id="pdes" class="campo min-h-20" formControlName="descripcion"></textarea>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="etiqueta" for="pcar">Características</label>
+          <textarea id="pcar" class="campo min-h-20" formControlName="caracteristicas" placeholder="Medidas, materiales, qué incluye…"></textarea>
+        </div>
+        <div class="sm:col-span-2">
+          <p class="etiqueta">Colores disponibles</p>
+          <div class="flex flex-wrap gap-2">
+            @for (c of colores(); track c.idColor) {
+              <button type="button" class="flex items-center gap-2 rounded-full border px-3 py-1 text-sm"
+                [class.border-primario]="coloresElegidos().has(c.idColor)" [class.bg-crema-suave]="coloresElegidos().has(c.idColor)"
+                [class.border-borde]="!coloresElegidos().has(c.idColor)" (click)="alternarColor(c.idColor)">
+                <span class="h-3.5 w-3.5 rounded-full border border-borde" [style.background-color]="c.codigoHex ?? '#ddd'"></span>
+                {{ c.nombre }}
+              </button>
+            }
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+          <button type="button" class="btn-secundario" (click)="cerrar.emit()">Cerrar</button>
+          <button type="submit" class="btn-primario" [disabled]="guardando()">{{ actual() ? 'Guardar cambios' : 'Crear producto' }}</button>
+        </div>
+      </form>
+    }
+
+    @case ('imagenes') {
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        @for (img of imagenes(); track img.idProductoImagen) {
+          <div class="overflow-hidden rounded-xl border" [class.border-primario]="img.esPrincipal" [class.border-borde-suave]="!img.esPrincipal">
+            <img [src]="img.urlImagen" alt="" class="aspect-square w-full object-cover" />
+            <div class="flex items-center justify-between p-2 text-xs">
+              @if (img.esPrincipal) {
+                <span class="insignia bg-crema text-primario-oscuro">Principal</span>
+              } @else {
+                <button type="button" class="btn-texto" (click)="marcarPrincipal(img)">Hacer principal</button>
+              }
+              <button type="button" class="text-peligro" (click)="eliminarImagen(img)" aria-label="Eliminar"><span class="material-symbols-outlined text-base!">delete</span></button>
+            </div>
+          </div>
+        }
+        <label class="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-borde text-sm text-tenue hover:border-primario">
+          @if (subiendo()) {
+            <span class="material-symbols-outlined animate-spin">progress_activity</span> Subiendo…
+          } @else {
+            <span class="material-symbols-outlined text-3xl! text-primario">add_photo_alternate</span> Subir imagen
+            <span class="text-xs">JPG, PNG o WEBP · 5 MB</span>
+          }
+          <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="subir($event)" />
+        </label>
+      </div>
+    }
+
+    @case ('receta') {
+      @if (disponibilidad(); as d) {
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div class="rounded-xl bg-superficie-baja p-4">
+            <p class="text-xs text-tenue uppercase">Stock registrado</p>
+            <p class="font-display text-3xl">{{ d.stockDisponible ?? 0 }}</p>
+          </div>
+          <div class="rounded-xl bg-superficie-baja p-4">
+            <p class="text-xs text-tenue uppercase">Máximo elaborable</p>
+            <p class="font-display text-3xl">{{ d.maximoElaborable ?? '—' }}</p>
+            <p class="text-xs text-tenue">según insumos actuales</p>
+          </div>
+          <div class="rounded-xl p-4" [class.bg-exito-suave]="d.disponible" [class.bg-peligro-suave]="!d.disponible">
+            <p class="text-xs text-tenue uppercase">Disponible en catálogo</p>
+            <p class="font-display text-3xl">{{ d.disponible ? 'Sí' : 'No' }}</p>
+          </div>
+        </div>
+      }
+
+      <div class="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-borde p-3">
+        <div>
+          <label class="etiqueta" for="nst">Ajustar stock del producto</label>
+          <input id="nst" type="number" min="0" step="1" class="campo w-32" [(ngModel)]="nuevoStock" />
+        </div>
+        <button type="button" class="btn-secundario" (click)="guardarStock()">Guardar stock</button>
+        <p class="text-xs text-tenue">El backend no registra este cambio en el kardex (solo insumos).</p>
+      </div>
+
+      <h3 class="mt-6 text-lg font-semibold">Insumos por unidad</h3>
+      <table class="tabla mt-2">
+        <thead><tr><th>Insumo</th><th class="text-right">Cantidad</th><th class="text-right">Stock actual</th><th class="text-right">Alcanza para</th><th></th></tr></thead>
+        <tbody>
+          @for (r of receta(); track r.idRecetaProducto) {
+            @let x = dispDe(r.idInsumo);
+            <tr>
+              <td class="font-semibold">{{ r.nombreInsumo }}</td>
+              <td class="text-right">{{ r.cantidadRequerida | number: '1.0-2' }} {{ r.unidadMedida }}</td>
+              <td class="text-right">{{ x ? (x.stockActual | number: '1.0-2') : '—' }}</td>
+              <td class="text-right" [class.text-peligro]="x && !x.suficienteParaStock">{{ x ? (x.unidadesElaborables | number: '1.0-0') + ' und' : '—' }}</td>
+              <td class="text-right"><button type="button" class="text-peligro" (click)="quitarInsumo(r)" aria-label="Quitar insumo"><span class="material-symbols-outlined text-base!">delete</span></button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="py-6 text-center text-tenue">Este producto aún no tiene receta.</td></tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="mt-4 flex flex-wrap items-end gap-2">
+        <div class="min-w-56 flex-1">
+          <label class="etiqueta" for="rins">Agregar insumo</label>
+          <select id="rins" class="campo" [(ngModel)]="idInsumo">
+            <option [ngValue]="null">Elegir…</option>
+            @for (i of insumos(); track i.idInsumo) { <option [ngValue]="i.idInsumo">{{ i.nombre }} ({{ i.unidadMedida?.abreviatura }})</option> }
+          </select>
+        </div>
+        <div>
+          <label class="etiqueta" for="rcan">Cantidad {{ unidadDe(idInsumo) }}</label>
+          <input id="rcan" type="number" min="0.01" step="0.01" class="campo w-28" [(ngModel)]="cantidadInsumo" />
+        </div>
+        <button type="button" class="btn-primario" (click)="agregarInsumo()">Agregar</button>
+      </div>
+      <p class="mt-2 text-xs text-tenue">Si el insumo ya está en la receta, se actualiza su cantidad.</p>
+    }
+  }
+</app-modal>

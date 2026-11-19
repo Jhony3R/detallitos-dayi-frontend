@@ -1,0 +1,255 @@
+<a routerLink="/admin/pedidos" class="btn-texto"><span class="material-symbols-outlined">arrow_back</span> Volver a pedidos</a>
+
+@if (cargando()) {
+  <app-estado-vacio [cargando]="true" />
+} @else if (error() || !pedido()) {
+  <div class="tarjeta mt-4"><app-estado-vacio icono="error" titulo="No se pudo cargar el pedido" [detalle]="error() ?? ''" /></div>
+} @else {
+  @let p = pedido()!;
+
+  <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="sobretitulo">Pedido</p>
+      <h1 class="text-3xl font-semibold sm:text-4xl">#{{ p.codigoPedido }}</h1>
+      <p class="mt-1 text-sm text-tenue">
+        {{ p.nombreCliente }} · registrado el {{ p.fechaPedido | date: "d 'de' MMMM yyyy, HH:mm" }}
+      </p>
+    </div>
+    <div class="flex items-center gap-3">
+      <app-insignia-estado [estado]="p.estado.nombre" />
+      <button type="button" class="btn-primario" [disabled]="cerrado()" (click)="cambiandoEstado.set(true)">
+        <span class="material-symbols-outlined">sync_alt</span> Cambiar estado
+      </button>
+    </div>
+  </div>
+
+  @if (p.observaciones) {
+    <p class="mt-4 flex gap-2 rounded-xl bg-crema-suave p-4 text-sm"><span class="material-symbols-outlined text-primario">sticky_note_2</span> {{ p.observaciones }}</p>
+  }
+
+  <div class="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+    <div class="space-y-6">
+      <!-- Productos y personalización -->
+      <section class="tarjeta p-6">
+        <h2 class="text-xl font-semibold">Ficha de elaboración</h2>
+        <div class="mt-4 space-y-5">
+          @for (d of p.detalles; track d.idDetallePedido) {
+            <article class="rounded-xl border border-borde-suave p-4">
+              <div class="flex flex-wrap justify-between gap-3">
+                <div>
+                  <p class="font-display text-lg font-semibold">{{ d.nombreProducto }} × {{ d.cantidad }}</p>
+                  <p class="text-xs text-tenue">{{ d.precioUnitario | soles }} c/u</p>
+                </div>
+                <p class="font-semibold">{{ d.subtotal | soles }}</p>
+              </div>
+              @if (d.caracteristicas) {
+                <p class="mt-2 text-sm text-tinta-suave">{{ d.caracteristicas }}</p>
+              }
+              <div class="mt-3 flex flex-wrap gap-2">
+                @if (d.personalizacion?.nombreColor) {
+                  <span class="insignia bg-superficie-baja text-tinta-suave"><span class="material-symbols-outlined text-sm!">palette</span> {{ d.personalizacion?.nombreColor }}</span>
+                }
+                @for (c of d.complementos; track c.idDetallePedidoComplemento) {
+                  <span class="insignia bg-crema text-primario-oscuro">+ {{ c.nombreComplemento }} × {{ c.cantidad }} ({{ c.precioUnitario | soles }})</span>
+                }
+              </div>
+              @if (d.personalizacion?.especificaciones) {
+                <div class="mt-3 rounded-lg bg-crema-suave p-3 text-sm">
+                  <p class="etiqueta">Dedicatoria / indicaciones</p>
+                  <p class="whitespace-pre-line italic">{{ d.personalizacion?.especificaciones }}</p>
+                </div>
+              }
+              <div class="mt-3">
+                <p class="etiqueta">Imágenes de referencia</p>
+                <div class="flex flex-wrap gap-3">
+                  @for (img of d.personalizacion?.imagenes ?? []; track img.idImagenReferencia) {
+                    <div class="group relative h-24 w-24 overflow-hidden rounded-lg border border-borde-suave">
+                      <a [href]="img.rutaArchivo" target="_blank" rel="noopener"><img [src]="img.rutaArchivo" [alt]="img.nombreArchivo" class="h-full w-full object-cover" /></a>
+                      @if (!cerrado()) {
+                        <button type="button" class="absolute top-1 right-1 hidden rounded-full bg-white/90 p-0.5 text-peligro group-hover:block" (click)="eliminarImagen(d, img.idImagenReferencia)" aria-label="Eliminar imagen">
+                          <span class="material-symbols-outlined text-base!">delete</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                  @if (!cerrado()) {
+                    <label class="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-borde text-xs text-tenue hover:border-primario">
+                      @if (subiendo() === d.idDetallePedido) {
+                        <span class="material-symbols-outlined animate-spin">progress_activity</span>
+                      } @else {
+                        <span class="material-symbols-outlined">add_photo_alternate</span> Agregar
+                      }
+                      <input type="file" accept="image/jpeg,image/png" class="hidden" (change)="subirImagen(d, $event)" />
+                    </label>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+
+      <!-- Historial -->
+      <section class="tarjeta p-6">
+        <h2 class="text-xl font-semibold">Historial de estados</h2>
+        <ol class="mt-4 space-y-4 border-l-2 border-borde-suave pl-5">
+          @for (h of historial(); track h.idHistorialEstadoPedido) {
+            <li class="relative">
+              <span class="absolute top-1 -left-[27px] h-3 w-3 rounded-full border-2 border-white bg-primario"></span>
+              <div class="flex flex-wrap items-center gap-2">
+                <app-insignia-estado [estado]="h.estado.nombre" />
+                <span class="text-xs text-tenue">{{ h.fechaCambio | date: 'dd/MM/yyyy HH:mm' }} · {{ h.username ?? 'sistema' }}</span>
+              </div>
+              @if (h.observacion) { <p class="mt-1 text-sm text-tinta-suave">{{ h.observacion }}</p> }
+            </li>
+          } @empty {
+            <li class="text-sm text-tenue">Sin cambios registrados.</li>
+          }
+        </ol>
+      </section>
+
+      <!-- Kardex del pedido -->
+      <section class="tarjeta p-6">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-xl font-semibold">Movimientos de inventario</h2>
+          <a routerLink="/admin/inventario" [queryParams]="{ pestana: 'kardex' }" class="btn-texto">Ir al kardex</a>
+        </div>
+        @if (movimientos().length === 0) {
+          <p class="mt-3 text-sm text-tenue">
+            No hay movimientos ligados a este pedido. El backend todavía no descuenta stock automáticamente;
+            registra las salidas de insumos desde Inventario indicando este pedido.
+          </p>
+        } @else {
+          <table class="tabla mt-3">
+            <thead><tr><th>Insumo</th><th>Tipo</th><th>Cantidad</th><th>Fecha</th></tr></thead>
+            <tbody>
+              @for (m of movimientos(); track m.idMovimientoInventario) {
+                <tr><td>{{ m.nombreInsumo }}</td><td>{{ m.tipoMovimiento }}</td><td>{{ m.cantidad }}</td><td class="text-xs">{{ m.fechaMovimiento | date: 'dd/MM HH:mm' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    </div>
+
+    <div class="space-y-6">
+      <!-- Liquidación -->
+      <section class="tarjeta p-6">
+        <h2 class="text-xl font-semibold">Liquidación</h2>
+        <dl class="mt-4 space-y-2 text-sm">
+          <div class="flex justify-between"><dt>Total</dt><dd class="font-semibold">{{ p.total | soles }}</dd></div>
+          <div class="flex justify-between text-tenue"><dt>Adelanto requerido (50 %)</dt><dd>{{ p.montoAdelanto | soles }}</dd></div>
+          <div class="flex justify-between text-exito"><dt>Pagado</dt><dd>{{ pagado() | soles }}</dd></div>
+          <div class="flex justify-between border-t border-borde-suave pt-2 text-base font-semibold"><dt>Saldo pendiente</dt><dd>{{ p.saldoPendiente | soles }}</dd></div>
+        </dl>
+
+        <div class="mt-4 space-y-2">
+          @for (pg of pagos(); track pg.idPago) {
+            <div class="rounded-lg border border-borde-suave p-3 text-xs">
+              <div class="flex justify-between">
+                <span class="font-semibold">{{ pg.tipoPago }} · {{ nombreMedio()(pg.idMedioPago) }}</span>
+                <span class="font-semibold text-exito">{{ pg.monto | soles }}</span>
+              </div>
+              <p class="text-tenue">{{ pg.fechaPago | date: 'dd/MM/yyyy HH:mm' }}@if (pg.numeroOperacion) { · op. {{ pg.numeroOperacion }} }</p>
+              @if (pg.comprobanteRuta) { <a [href]="pg.comprobanteRuta" target="_blank" rel="noopener" class="btn-texto">Ver comprobante</a> }
+              @if (pg.observaciones) { <p class="text-tinta-suave">{{ pg.observaciones }}</p> }
+            </div>
+          }
+        </div>
+
+        @if (p.saldoPendiente > 0 && p.estado.nombre !== 'CANCELADO') {
+          <form [formGroup]="formPago" (ngSubmit)="registrarPago()" class="mt-5 space-y-3 rounded-xl bg-superficie-baja p-4">
+            <p class="text-sm font-semibold">Registrar pago</p>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+              <button type="button" class="rounded-lg border py-2 font-semibold" [disabled]="tieneAdelanto()"
+                [class.border-primario]="formPago.controls.tipoPago.value === 'ADELANTO'" [class.bg-superficie]="formPago.controls.tipoPago.value === 'ADELANTO'"
+                [class.border-borde]="formPago.controls.tipoPago.value !== 'ADELANTO'" (click)="cambiarTipoPago('ADELANTO')">Adelanto</button>
+              <button type="button" class="rounded-lg border py-2 font-semibold"
+                [class.border-primario]="formPago.controls.tipoPago.value === 'SALDO'" [class.bg-superficie]="formPago.controls.tipoPago.value === 'SALDO'"
+                [class.border-borde]="formPago.controls.tipoPago.value !== 'SALDO'" (click)="cambiarTipoPago('SALDO')">Saldo</button>
+            </div>
+            @if (tieneAdelanto()) { <p class="text-xs text-tenue">El adelanto ya fue registrado; el backend solo admite uno.</p> }
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="etiqueta" for="medio">Medio</label>
+                <select id="medio" class="campo" formControlName="idMedioPago">
+                  <option [ngValue]="0">Elegir…</option>
+                  @for (m of medios(); track m.idMedioPago) { <option [ngValue]="m.idMedioPago">{{ m.nombre }}</option> }
+                </select>
+              </div>
+              <div>
+                <label class="etiqueta" for="monto">Monto (S/)</label>
+                <input id="monto" type="number" step="0.01" min="0.01" class="campo" formControlName="monto" />
+              </div>
+              <div>
+                <label class="etiqueta" for="fpago">Fecha y hora</label>
+                <input id="fpago" type="datetime-local" class="campo" formControlName="fechaPago" />
+              </div>
+              <div>
+                <label class="etiqueta" for="nop">N.º operación</label>
+                <input id="nop" class="campo" formControlName="numeroOperacion" />
+              </div>
+              <div class="col-span-2">
+                <label class="etiqueta" for="pobs">Observaciones</label>
+                <input id="pobs" class="campo" formControlName="observaciones" />
+              </div>
+            </div>
+            <button type="submit" class="btn-primario w-full" [disabled]="guardandoPago()">Registrar pago</button>
+          </form>
+        }
+      </section>
+
+      <!-- Entrega -->
+      <section class="tarjeta p-6">
+        <h2 class="mb-4 text-xl font-semibold">Entrega</h2>
+        @if (entrega(); as e) {
+          <app-entrega-panel [entrega]="e" [estadoPedido]="p.estado.nombre" (actualizada)="entrega.set($event)" />
+        } @else if (p.estado.nombre === 'CANCELADO' || p.estado.nombre === 'ENTREGADO') {
+          <p class="text-sm text-tenue">Este pedido no tiene entrega registrada.</p>
+        } @else {
+          <form [formGroup]="formEntrega" (ngSubmit)="programarEntrega()" class="space-y-3">
+            <p class="text-sm text-tenue">Aún no se programó la entrega.</p>
+            <div>
+              <label class="etiqueta" for="edir">Dirección del cliente</label>
+              <select id="edir" class="campo" formControlName="idDireccionCliente">
+                <option [ngValue]="0">Elegir…</option>
+                @for (d of direccionesActivas(); track d.idDireccionCliente) { <option [ngValue]="d.idDireccionCliente">{{ d.direccion }}</option> }
+              </select>
+              @if (cliente() && direccionesActivas().length === 0) {
+                <p class="mt-1 text-xs text-aviso">El cliente no tiene direcciones activas. <a routerLink="/admin/clientes" class="btn-texto">Agrégala en Clientes</a></p>
+              }
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="etiqueta" for="efecha">Fecha</label>
+                <input id="efecha" type="date" class="campo" formControlName="fechaEntrega" [min]="hoy" />
+              </div>
+              <div>
+                <label class="etiqueta" for="ehora">Hora aprox.</label>
+                <select id="ehora" class="campo" formControlName="horaAproximada">
+                  @for (h of horas; track h) { <option [value]="h">{{ h }}</option> }
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="etiqueta" for="erep">Repartidor (opcional)</label>
+              <select id="erep" class="campo" formControlName="idRepartidor">
+                <option [ngValue]="0">Asignar después</option>
+                @for (r of repartidores(); track r.idRepartidor) { <option [ngValue]="r.idRepartidor">{{ r.persona.nombreCompleto }}</option> }
+              </select>
+            </div>
+            <div>
+              <label class="etiqueta" for="eobs">Observaciones</label>
+              <input id="eobs" class="campo" formControlName="observaciones" />
+            </div>
+            <button type="submit" class="btn-primario w-full" [disabled]="guardandoEntrega()">Programar entrega</button>
+          </form>
+        }
+      </section>
+    </div>
+  </div>
+
+  @if (cambiandoEstado()) {
+    <app-cambiar-estado-pedido [pedido]="p" [estados]="estados()" (cambiado)="estadoCambiado($event)" (cerrar)="cambiandoEstado.set(false)" />
+  }
+}

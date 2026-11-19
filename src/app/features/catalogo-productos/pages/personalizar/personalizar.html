@@ -1,0 +1,223 @@
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+  @if (cargando()) {
+    <app-estado-vacio [cargando]="true" />
+  } @else if (error() || !producto()) {
+    <app-estado-vacio icono="error" titulo="No pudimos mostrar este producto" [detalle]="error() ?? ''">
+      <a routerLink="/catalogo" class="btn-secundario mt-4">Volver al catálogo</a>
+    </app-estado-vacio>
+  } @else {
+    @let p = producto()!;
+
+    <!-- Migas y pasos -->
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        @if (paso() === 1) {
+          <a routerLink="/catalogo" class="btn-texto"><span class="material-symbols-outlined">arrow_back</span> Volver al catálogo</a>
+        } @else {
+          <button type="button" class="btn-texto" (click)="paso.set(1)"><span class="material-symbols-outlined">arrow_back</span> Volver al paso 1</button>
+        }
+        <p class="mt-2 text-xs text-tenue">Catálogo › {{ p.categoriaProducto.nombre }} › Personalizar</p>
+      </div>
+      <div class="text-right">
+        <p class="sobretitulo">Paso {{ paso() }} de 2</p>
+        <p class="text-sm text-tinta-suave">{{ paso() === 1 ? 'Color y complementos' : 'Dedicatoria y referencia' }}</p>
+        <div class="mt-2 h-1.5 w-48 overflow-hidden rounded-full bg-borde-suave">
+          <div class="h-full rounded-full bg-primario transition-all" [style.width.%]="paso() === 1 ? 50 : 100"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
+      <!-- Columna izquierda: producto -->
+      <section>
+        <div class="tarjeta overflow-hidden">
+          <div class="relative aspect-square bg-superficie-baja">
+            @if (imagenes().length > 0) {
+              <img [src]="imagenes()[imagenActiva()].urlImagen" [alt]="p.nombre" class="h-full w-full object-cover" />
+            } @else {
+              <div class="flex h-full items-center justify-center text-borde"><span class="material-symbols-outlined text-8xl!">redeem</span></div>
+            }
+            @if (!p.disponible) {
+              <span class="insignia absolute top-4 left-4 bg-peligro-suave text-peligro">Agotado por ahora</span>
+            }
+          </div>
+          @if (imagenes().length > 1) {
+            <div class="flex gap-2 p-3">
+              @for (img of imagenes(); track img.idProductoImagen; let i = $index) {
+                <button type="button" class="h-16 w-16 overflow-hidden rounded-lg border-2" [class.border-primario]="imagenActiva() === i" [class.border-transparent]="imagenActiva() !== i" (click)="imagenActiva.set(i)">
+                  <img [src]="img.urlImagen" alt="" class="h-full w-full object-cover" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="mt-6">
+          <p class="text-xs text-tenue">{{ p.categoriaProducto.nombre }}</p>
+          <h1 class="mt-1 text-3xl font-semibold">{{ p.nombre }}</h1>
+          @if (p.descripcion) {
+            <p class="mt-3 text-tinta-suave">{{ p.descripcion }}</p>
+          }
+          @if (p.caracteristicas) {
+            <div class="mt-4 rounded-xl bg-crema-suave p-4 text-sm text-tinta-suave">
+              <p class="mb-1 flex items-center gap-2 font-semibold text-tinta"><span class="material-symbols-outlined text-primario">info</span> Características</p>
+              <p class="whitespace-pre-line">{{ p.caracteristicas }}</p>
+            </div>
+          }
+          <div class="mt-5 flex items-center justify-between rounded-xl border border-borde-suave bg-superficie p-4">
+            <div>
+              <p class="text-xs text-tenue uppercase">Precio por unidad</p>
+              <p class="font-display text-2xl text-primario">{{ p.precio | soles }}</p>
+            </div>
+            <div class="flex items-center gap-1 rounded-lg border border-borde">
+              <button type="button" class="px-3 py-2 hover:bg-superficie-baja" (click)="cambiarCantidad(-1)" aria-label="Quitar uno"><span class="material-symbols-outlined">remove</span></button>
+              <span class="w-8 text-center font-semibold">{{ cantidad() }}</span>
+              <button type="button" class="px-3 py-2 hover:bg-superficie-baja" (click)="cambiarCantidad(1)" aria-label="Agregar uno"><span class="material-symbols-outlined">add</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Columna derecha: pasos -->
+      <section class="space-y-6">
+        @if (paso() === 1) {
+          <div class="tarjeta p-6">
+            <h2 class="flex items-center gap-2 text-xl font-semibold">
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primario font-sans text-sm text-white">1</span>
+              Elige el color principal
+            </h2>
+            @if (p.productoColor.length === 0) {
+              <p class="mt-3 text-sm text-tenue">Este producto no tiene variantes de color.</p>
+            } @else {
+              <div class="mt-4 flex flex-wrap gap-4">
+                @for (c of p.productoColor; track c.idColor) {
+                  <button type="button" class="flex flex-col items-center gap-1.5 text-xs" (click)="color.set(c)" [attr.aria-pressed]="color()?.idColor === c.idColor">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full border-2 ring-primario/20 shadow-inner"
+                      [style.background-color]="c.codigoHex ?? '#ddd'"
+                      [class.border-primario]="color()?.idColor === c.idColor" [class.ring-4]="color()?.idColor === c.idColor"
+                      [class.border-borde]="color()?.idColor !== c.idColor">
+                      @if (color()?.idColor === c.idColor) {
+                        <span class="material-symbols-outlined rounded-full bg-white/80 text-primario">check</span>
+                      }
+                    </span>
+                    {{ c.nombre }}
+                  </button>
+                }
+              </div>
+              @if (color()) {
+                <p class="mt-3 text-sm text-tinta-suave">Color elegido: <strong>{{ color()!.nombre }}</strong></p>
+              }
+            }
+          </div>
+
+          <div class="tarjeta p-6">
+            <h2 class="flex items-center gap-2 text-xl font-semibold">
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primario font-sans text-sm text-white">2</span>
+              Complementos (opcional)
+            </h2>
+            <p class="mt-1 text-sm text-tenue">Se agrega uno por cada unidad del pedido.</p>
+            @if (complementos().length === 0) {
+              <p class="mt-3 text-sm text-tenue">No hay complementos disponibles.</p>
+            } @else {
+              <div class="mt-4 space-y-3">
+                @for (c of complementos(); track c.idComplemento) {
+                  <label class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition"
+                    [class.border-primario]="elegidos().has(c.idComplemento)" [class.bg-crema-suave]="elegidos().has(c.idComplemento)"
+                    [class.border-borde-suave]="!elegidos().has(c.idComplemento)">
+                    <input type="checkbox" class="mt-1 h-4 w-4 accent-primario" [checked]="elegidos().has(c.idComplemento)" (change)="alternarComplemento(c.idComplemento)" />
+                    <span class="flex-1">
+                      <span class="block font-semibold">{{ c.nombre }}</span>
+                      @if (c.descripcion) { <span class="block text-sm text-tenue">{{ c.descripcion }}</span> }
+                    </span>
+                    <span class="font-semibold text-primario">+{{ c.precio | soles }}</span>
+                  </label>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="tarjeta p-6">
+            <div class="flex items-start justify-between gap-3">
+              <h2 class="flex items-center gap-2 text-xl font-semibold">
+                <span class="material-symbols-outlined text-primario">history_edu</span> Dedicatoria e indicaciones
+              </h2>
+              <span class="insignia bg-crema text-primario-oscuro">Sin costo</span>
+            </div>
+            <p class="mt-1 text-sm text-tenue">Escribe el mensaje para la tarjeta o indicaciones para el taller (tonos, envoltura, notas de entrega).</p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              @for (i of inspiraciones; track i.titulo) {
+                <button type="button" class="rounded-full border border-borde px-3 py-1 text-xs font-semibold hover:border-primario hover:text-primario" (click)="usarInspiracion(i.texto)">{{ i.titulo }}</button>
+              }
+            </div>
+            <textarea class="campo mt-4 min-h-36" [maxlength]="maxEspecificaciones" [ngModel]="especificaciones()" (ngModelChange)="especificaciones.set($event)"
+              placeholder="Ej.: «Para mamá, con todo mi cariño». Envoltura en tonos pastel."></textarea>
+            <p class="mt-1 text-right text-xs text-tenue">{{ especificaciones().length }} / {{ maxEspecificaciones }} caracteres</p>
+          </div>
+
+          <div class="tarjeta p-6">
+            <div class="flex items-start justify-between gap-3">
+              <h2 class="flex items-center gap-2 text-xl font-semibold">
+                <span class="material-symbols-outlined text-primario">photo_camera</span> Imagen de referencia
+              </h2>
+              <span class="insignia bg-superficie-baja text-tenue">Opcional</span>
+            </div>
+            <p class="mt-1 text-sm text-tenue">Muéstranos un estilo o combinación que te guste. Solo JPG o PNG, máximo 5 MB.</p>
+
+            @if (archivo()) {
+              <div class="mt-4 flex items-center gap-4 rounded-xl border border-borde-suave p-3">
+                @if (vistaPrevia()) {
+                  <img [src]="vistaPrevia()" alt="Vista previa" class="h-20 w-20 rounded-lg object-cover" />
+                }
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-semibold">{{ archivo()!.name }}</p>
+                  <p class="text-xs text-tenue">{{ tamanoLegible(archivo()!.size) }} · se enviará al confirmar el pedido</p>
+                </div>
+                <button type="button" class="btn-peligro btn-sm" (click)="quitarArchivo()"><span class="material-symbols-outlined">delete</span></button>
+              </div>
+            } @else {
+              <label class="mt-4 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-borde px-6 py-10 text-center hover:border-primario hover:bg-crema-suave">
+                <span class="material-symbols-outlined text-4xl! text-primario">cloud_upload</span>
+                <span class="font-semibold">Elige una imagen</span>
+                <span class="text-xs text-tenue">JPG o PNG · máx. 5 MB</span>
+                <input type="file" accept="image/jpeg,image/png" class="hidden" (change)="elegirArchivo($event)" />
+              </label>
+            }
+            @if (errorArchivo()) {
+              <p class="campo-error">{{ errorArchivo() }}</p>
+            }
+          </div>
+        }
+
+        <!-- Resumen -->
+        <div class="tarjeta border-primario/30 bg-crema-suave p-6">
+          <p class="sobretitulo">Resumen de personalización</p>
+          <ul class="mt-3 space-y-1.5 text-sm">
+            <li class="flex justify-between"><span>{{ p.nombre }} × {{ cantidad() }}</span><span>{{ p.precio * cantidad() | soles }}</span></li>
+            @if (color()) {
+              <li class="text-tenue">Color: {{ color()!.nombre }}</li>
+            }
+            @for (c of complementosElegidos(); track c.idComplemento) {
+              <li class="flex justify-between text-tinta-suave"><span>+ {{ c.nombre }} × {{ cantidad() }}</span><span>{{ c.precio * cantidad() | soles }}</span></li>
+            }
+          </ul>
+          <div class="mt-4 flex items-end justify-between border-t border-borde pt-4">
+            <span class="text-sm text-tenue">Subtotal</span>
+            <span class="font-display text-3xl text-primario">{{ subtotal() | soles }}</span>
+          </div>
+          @if (!p.disponible) {
+            <p class="mt-3 text-sm text-peligro">Este producto no tiene stock en este momento.</p>
+          }
+          @if (paso() === 1) {
+            <button type="button" class="btn-primario mt-4 w-full" [disabled]="!p.disponible" (click)="irPaso2()">
+              Siguiente: dedicatoria y referencia <span class="material-symbols-outlined">arrow_forward</span>
+            </button>
+          } @else {
+            <button type="button" class="btn-primario mt-4 w-full" [disabled]="!p.disponible" (click)="agregarAlCarrito()">
+              <span class="material-symbols-outlined">shopping_bag</span> Agregar al carrito
+            </button>
+          }
+        </div>
+      </section>
+    </div>
+  }
+</div>

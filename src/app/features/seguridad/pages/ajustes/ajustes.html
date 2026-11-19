@@ -1,0 +1,65 @@
+<p class="sobretitulo">Configuración</p>
+<h1 class="mt-1 text-3xl font-semibold sm:text-4xl">Ajustes</h1>
+<p class="mt-1 text-sm text-tenue">Sesión iniciada como <strong>{{ auth.usuario()?.username }}</strong> ({{ auth.rol() }}).</p>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-3">
+  <!-- Contraseña -->
+  <section class="tarjeta p-6">
+    <h2 class="text-xl font-semibold">Cambiar contraseña</h2>
+    <form [formGroup]="formPass" (ngSubmit)="cambiarPassword()" class="mt-4 space-y-3">
+      <div><label class="etiqueta" for="pa">Contraseña actual</label><input id="pa" type="password" class="campo" formControlName="passwordActual" autocomplete="current-password" /></div>
+      <div><label class="etiqueta" for="pn">Nueva contraseña</label><input id="pn" type="password" class="campo" formControlName="passwordNueva" autocomplete="new-password" /></div>
+      <div><label class="etiqueta" for="pc">Repetir nueva contraseña</label><input id="pc" type="password" class="campo" formControlName="confirmar" autocomplete="new-password" /></div>
+      <button type="submit" class="btn-primario w-full" [disabled]="guardandoPass()">Actualizar contraseña</button>
+    </form>
+  </section>
+
+  <!-- Unidades de medida -->
+  <section class="tarjeta p-6">
+    <h2 class="text-xl font-semibold">Unidades de medida</h2>
+    <p class="text-sm text-tenue">Se usan en los insumos y las recetas.</p>
+    <ul class="mt-4 divide-y divide-borde-suave text-sm">
+      @for (u of unidades(); track u.idUnidadMedida) {
+        <li class="flex items-center justify-between gap-2 py-2" [class.opacity-50]="!u.activo">
+          <span><strong>{{ u.nombre }}</strong> <span class="text-tenue">({{ u.abreviatura }})</span></span>
+          <span class="flex gap-3">
+            <button type="button" class="btn-texto" (click)="editarUnidad(u)">Editar</button>
+            <button type="button" class="btn-texto text-tenue!" (click)="estadoUnidad(u)">{{ u.activo ? 'Desactivar' : 'Activar' }}</button>
+          </span>
+        </li>
+      } @empty {
+        <li class="py-2 text-tenue">Sin unidades.</li>
+      }
+    </ul>
+    <form class="mt-4 grid grid-cols-[1fr_6rem] gap-2" (ngSubmit)="guardarUnidad()">
+      <input class="campo" name="un" [(ngModel)]="unidadNombre" placeholder="Nombre (ej. Docena)" maxlength="30" />
+      <input class="campo" name="ua" [(ngModel)]="unidadAbrev" placeholder="Abrev." maxlength="10" />
+      <button type="submit" class="btn-primario col-span-2">{{ unidadId ? 'Guardar cambios' : 'Agregar unidad' }}</button>
+      @if (unidadId) { <button type="button" class="btn-texto col-span-2 justify-center" (click)="editarUnidad(null)">Cancelar edición</button> }
+    </form>
+  </section>
+
+  <!-- Medios de pago -->
+  <section class="tarjeta p-6">
+    <h2 class="text-xl font-semibold">Medios de pago</h2>
+    <p class="text-sm text-tenue">Los activos aparecen al registrar pagos y en el checkout.</p>
+    <ul class="mt-4 divide-y divide-borde-suave text-sm">
+      @for (m of medios(); track m.idMedioPago) {
+        <li class="flex items-center justify-between gap-2 py-2" [class.opacity-50]="!m.activo">
+          <strong>{{ m.nombre }}</strong>
+          <span class="flex gap-3">
+            <button type="button" class="btn-texto" (click)="editarMedio(m)">Editar</button>
+            <button type="button" class="btn-texto text-tenue!" (click)="estadoMedio(m)">{{ m.activo ? 'Desactivar' : 'Activar' }}</button>
+          </span>
+        </li>
+      } @empty {
+        <li class="py-2 text-tenue">Sin medios de pago.</li>
+      }
+    </ul>
+    <form class="mt-4 space-y-2" (ngSubmit)="guardarMedio()">
+      <input class="campo" name="mn" [(ngModel)]="medioNombre" placeholder="Ej.: PLIN" maxlength="40" />
+      <button type="submit" class="btn-primario w-full">{{ medioId ? 'Guardar cambios' : 'Agregar medio' }}</button>
+      @if (medioId) { <button type="button" class="btn-texto w-full justify-center" (click)="editarMedio(null)">Cancelar edición</button> }
+    </form>
+  </section>
+</div>

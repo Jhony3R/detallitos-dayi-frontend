@@ -1,0 +1,128 @@
+<a routerLink="/admin/pedidos" class="btn-texto"><span class="material-symbols-outlined">arrow_back</span> Volver a pedidos</a>
+<h1 class="mt-2 text-3xl font-semibold sm:text-4xl">Registrar pedido</h1>
+<p class="mt-1 text-sm text-tenue">Para pedidos que llegan por WhatsApp o en tienda. Después podrás registrar el adelanto y programar la entrega.</p>
+
+@if (cargando()) {
+  <app-estado-vacio [cargando]="true" />
+} @else if (error()) {
+  <div class="tarjeta mt-6"><app-estado-vacio icono="cloud_off" titulo="No se pudieron cargar los datos" [detalle]="error() ?? ''" /></div>
+} @else {
+  <div class="mt-6 grid gap-6 xl:grid-cols-[1fr_24rem]">
+    <div class="space-y-6">
+      <!-- Cliente -->
+      <section class="tarjeta p-6">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-xl font-semibold">1. Cliente</h2>
+          <a routerLink="/admin/clientes" [queryParams]="{ nuevo: 1 }" class="btn-texto"><span class="material-symbols-outlined">person_add</span> Nuevo cliente</a>
+        </div>
+        @if (clienteElegido(); as c) {
+          <div class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-primario bg-crema-suave p-4">
+            <div>
+              <p class="font-semibold">{{ c.persona.nombreCompleto }}</p>
+              <p class="text-sm text-tenue">{{ c.persona.telefono || 'Sin teléfono' }} · {{ c.direcciones.length }} dirección(es)</p>
+            </div>
+            <button type="button" class="btn-secundario btn-sm" (click)="idCliente.set(null)">Cambiar</button>
+          </div>
+        } @else {
+          <input class="campo mt-4" [ngModel]="busquedaCliente()" (ngModelChange)="busquedaCliente.set($event)" placeholder="Buscar por nombre o teléfono" />
+          <div class="mt-2 divide-y divide-borde-suave rounded-xl border border-borde-suave">
+            @for (c of clientesFiltrados(); track c.idCliente) {
+              <button type="button" class="flex w-full items-center justify-between px-4 py-3 text-left text-sm hover:bg-crema-suave" (click)="idCliente.set(c.idCliente)">
+                <span class="font-semibold">{{ c.persona.nombreCompleto }}</span>
+                <span class="text-tenue">{{ c.persona.telefono }}</span>
+              </button>
+            } @empty {
+              <p class="px-4 py-3 text-sm text-tenue">No se encontraron clientes.</p>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Producto -->
+      <section class="tarjeta p-6">
+        <h2 class="text-xl font-semibold">2. Productos</h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-[1fr_7rem]">
+          <div>
+            <label class="etiqueta" for="prod">Producto</label>
+            <select id="prod" class="campo" [(ngModel)]="idProducto" (ngModelChange)="idColor = null">
+              <option [ngValue]="null">Elegir…</option>
+              @for (p of productos(); track p.idProducto) {
+                <option [ngValue]="p.idProducto">{{ p.nombre }} — {{ p.precio | soles }}{{ p.disponible ? '' : ' (sin stock)' }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="etiqueta" for="cant">Cantidad</label>
+            <input id="cant" type="number" min="1" max="99" class="campo" [(ngModel)]="cantidad" />
+          </div>
+        </div>
+
+        @if (productoSeleccionado(); as ps) {
+          @if (ps.productoColor.length > 0) {
+            <p class="etiqueta mt-4">Color</p>
+            <div class="flex flex-wrap gap-2">
+              @for (c of ps.productoColor; track c.idColor) {
+                <button type="button" class="flex items-center gap-2 rounded-full border px-3 py-1 text-sm"
+                  [class.border-primario]="idColor === c.idColor" [class.bg-crema-suave]="idColor === c.idColor" [class.border-borde]="idColor !== c.idColor"
+                  (click)="idColor = c.idColor">
+                  <span class="h-3.5 w-3.5 rounded-full border border-borde" [style.background-color]="c.codigoHex ?? '#ddd'"></span>{{ c.nombre }}
+                </button>
+              }
+            </div>
+          }
+          @if (complementos().length > 0) {
+            <p class="etiqueta mt-4">Complementos</p>
+            <div class="flex flex-wrap gap-2">
+              @for (c of complementos(); track c.idComplemento) {
+                <label class="flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-sm"
+                  [class.border-primario]="elegidos().has(c.idComplemento)" [class.bg-crema-suave]="elegidos().has(c.idComplemento)" [class.border-borde]="!elegidos().has(c.idComplemento)">
+                  <input type="checkbox" class="accent-primario" [checked]="elegidos().has(c.idComplemento)" (change)="alternar(c.idComplemento)" />
+                  {{ c.nombre }} (+{{ c.precio | soles }})
+                </label>
+              }
+            </div>
+          }
+          <label class="etiqueta mt-4" for="esp">Dedicatoria / indicaciones</label>
+          <textarea id="esp" class="campo min-h-20" maxlength="500" [(ngModel)]="especificaciones"></textarea>
+        }
+        <button type="button" class="btn-secundario mt-4" [disabled]="!idProducto" (click)="agregarLinea()">
+          <span class="material-symbols-outlined">add</span> Agregar al pedido
+        </button>
+      </section>
+
+      <section class="tarjeta p-6">
+        <label class="etiqueta" for="obs">Observaciones del pedido</label>
+        <textarea id="obs" class="campo min-h-20" [(ngModel)]="observaciones" placeholder="Ej.: pedido recibido por WhatsApp, entregar sorpresa…"></textarea>
+      </section>
+    </div>
+
+    <!-- Resumen -->
+    <aside class="tarjeta h-fit p-6 xl:sticky xl:top-24">
+      <p class="sobretitulo">Resumen</p>
+      @if (lineas().length === 0) {
+        <p class="mt-4 text-sm text-tenue">Aún no agregas productos.</p>
+      }
+      <ul class="mt-4 space-y-3 text-sm">
+        @for (l of lineas(); track $index; let i = $index) {
+          <li class="rounded-lg border border-borde-suave p-3">
+            <div class="flex justify-between gap-2">
+              <span class="font-semibold">{{ l.producto.nombre }} × {{ l.cantidad }}</span>
+              <button type="button" class="text-peligro" (click)="quitarLinea(i)" aria-label="Quitar"><span class="material-symbols-outlined text-base!">close</span></button>
+            </div>
+            @if (nombreColor(l)) { <p class="text-xs text-tenue">Color: {{ nombreColor(l) }}</p> }
+            @for (c of l.complementos; track c.idComplemento) { <p class="text-xs text-tenue">+ {{ c.nombre }}</p> }
+            <p class="mt-1 text-right font-semibold">{{ subtotal(l) | soles }}</p>
+          </li>
+        }
+      </ul>
+      <div class="mt-4 flex items-end justify-between border-t border-borde-suave pt-4">
+        <span class="text-sm">Total estimado</span>
+        <span class="font-display text-3xl">{{ total() | soles }}</span>
+      </div>
+      <p class="text-xs text-tenue">Adelanto (50 %): {{ total() / 2 | soles }} · el backend calcula los montos finales.</p>
+      <button type="button" class="btn-primario mt-5 w-full" [disabled]="guardando() || !idCliente() || lineas().length === 0" (click)="registrar()">
+        Registrar pedido
+      </button>
+    </aside>
+  </div>
+}
