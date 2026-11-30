@@ -102,7 +102,10 @@ export class Ajustes implements OnInit {
 
   protected estadoUnidad(u: UnidadMedida): void {
     this.inventario.cambiarEstadoUnidad(u.idUnidadMedida, !u.activo).subscribe({
-      next: () => this.cargarUnidades(),
+      next: () => {
+        this.toast.exito(`Unidad ${u.activo ? 'desactivada' : 'activada'}.`);
+        this.cargarUnidades();
+      },
       error: (e) => this.toast.error(e),
     });
   }
@@ -130,7 +133,10 @@ export class Ajustes implements OnInit {
 
   protected estadoMedio(m: MedioPago): void {
     this.pagos.cambiarEstadoMedio(m.idMedioPago, !m.activo).subscribe({
-      next: () => this.cargarMedios(),
+      next: () => {
+        this.toast.exito(`Medio de pago ${m.activo ? 'desactivado' : 'activado'}.`);
+        this.cargarMedios();
+      },
       error: (e) => this.toast.error(e),
     });
   }

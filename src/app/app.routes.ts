@@ -36,6 +36,7 @@ export const routes: Routes = [
       { path: 'delivery', children: entregasRoutes },
       { path: 'repartidores', children: repartidoresRoutes },
       { path: 'clientes', children: clientesRoutes },
+      { path: 'auditoria', loadComponent: () => import('./features/auditoria/pages/admin-auditoria/admin-auditoria').then((m) => m.AdminAuditoria) },
       { path: 'catalogo', children: catalogoAdminRoutes },
       { path: 'ajustes', children: ajustesRoutes },
     ],

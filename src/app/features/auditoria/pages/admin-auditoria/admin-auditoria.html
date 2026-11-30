@@ -1,0 +1,88 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="sobretitulo">Administración y control</p>
+    <h1 class="mt-1 text-3xl font-semibold sm:text-4xl">Auditoría</h1>
+    <p class="mt-1 text-sm text-tenue">Operaciones de escritura y eventos de seguridad registrados por la API.</p>
+  </div>
+  <button type="button" class="btn-secundario" (click)="cargar()" [disabled]="cargando()">
+    <span class="material-symbols-outlined">refresh</span> Actualizar
+  </button>
+</div>
+
+<div class="mt-6 flex gap-2 border-b border-borde-suave" role="tablist" aria-label="Registros de auditoría">
+  <button type="button" role="tab" [attr.aria-selected]="pestana() === 'operaciones'"
+    class="border-b-2 px-4 py-3 text-sm font-semibold"
+    [class.border-primario]="pestana() === 'operaciones'" [class.text-primario]="pestana() === 'operaciones'"
+    [class.border-transparent]="pestana() !== 'operaciones'" [class.text-tenue]="pestana() !== 'operaciones'"
+    (click)="cambiarPestana('operaciones')">Operaciones</button>
+  <button type="button" role="tab" [attr.aria-selected]="pestana() === 'seguridad'"
+    class="border-b-2 px-4 py-3 text-sm font-semibold"
+    [class.border-primario]="pestana() === 'seguridad'" [class.text-primario]="pestana() === 'seguridad'"
+    [class.border-transparent]="pestana() !== 'seguridad'" [class.text-tenue]="pestana() !== 'seguridad'"
+    (click)="cambiarPestana('seguridad')">Seguridad</button>
+</div>
+
+@if (pestana() === 'operaciones') {
+  <form class="tarjeta mt-4 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto_auto] xl:items-end" (ngSubmit)="filtrar()">
+    <div><label class="etiqueta" for="aud-usuario">ID de usuario</label><input id="aud-usuario" class="campo" type="number" min="1" name="idUsuario" [(ngModel)]="idUsuario" placeholder="Todos" /></div>
+    <div><label class="etiqueta" for="aud-recurso">Recurso</label><input id="aud-recurso" class="campo" name="recurso" [(ngModel)]="recurso" placeholder="Ej.: pedido" /></div>
+    <div><label class="etiqueta" for="aud-desde">Desde</label><input id="aud-desde" class="campo" type="date" name="desde" [(ngModel)]="desde" /></div>
+    <div><label class="etiqueta" for="aud-hasta">Hasta</label><input id="aud-hasta" class="campo" type="date" name="hasta" [(ngModel)]="hasta" /></div>
+    <button type="submit" class="btn-primario">Filtrar</button>
+    <button type="button" class="btn-secundario" (click)="limpiar()">Limpiar</button>
+  </form>
+}
+
+<section class="tarjeta mt-4 overflow-hidden">
+  @if (cargando()) {
+    <app-estado-vacio [cargando]="true" />
+  } @else if (error(); as mensaje) {
+    <app-estado-vacio icono="cloud_off" titulo="No se pudieron cargar los registros" [detalle]="mensaje">
+      <button type="button" class="btn-secundario mt-3" (click)="cargar()">Reintentar</button>
+    </app-estado-vacio>
+  } @else if (pestana() === 'operaciones' && registros().length === 0) {
+    <app-estado-vacio icono="manage_search" titulo="Sin operaciones" detalle="No hay cambios que coincidan con los filtros seleccionados." />
+  } @else if (pestana() === 'seguridad' && eventos().length === 0) {
+    <app-estado-vacio icono="shield" titulo="Sin eventos de seguridad" detalle="No se encontraron eventos en esta página." />
+  } @else {
+    <div class="overflow-x-auto">
+      @if (pestana() === 'operaciones') {
+        <table class="tabla min-w-[900px]">
+          <thead><tr><th>Fecha</th><th>Acción</th><th>Recurso</th><th>Usuario</th><th>Método y ruta</th><th>IP</th><th>Navegador</th></tr></thead>
+          <tbody>@for (r of registros(); track r.idAuditoria ?? r.id ?? $index) {
+            <tr>
+              <td class="whitespace-nowrap">{{ fecha(r) }}</td>
+              <td><span class="insignia bg-crema text-primario-oscuro">{{ r.accion || r.metodo || '—' }}</span></td>
+              <td><span class="font-semibold">{{ r.recurso || '—' }}</span>@if (r.idRecurso != null) { <span class="text-tenue"> #{{ r.idRecurso }}</span> }</td>
+              <td>{{ usuario(r) }}</td>
+              <td><span class="font-mono text-xs">{{ r.metodo || '—' }}</span><p class="max-w-xs truncate text-xs text-tenue" [title]="r.ruta || ''">{{ r.ruta || '—' }}</p></td>
+              <td class="font-mono text-xs">{{ r.ip || '—' }}</td>
+              <td class="max-w-48 truncate text-xs" [title]="userAgent(r) || ''">{{ userAgent(r) || '—' }}</td>
+            </tr>
+          }</tbody>
+        </table>
+      } @else {
+        <table class="tabla min-w-[800px]">
+          <thead><tr><th>Fecha</th><th>Evento</th><th>HTTP</th><th>Método y ruta</th><th>IP</th><th>Navegador</th></tr></thead>
+          <tbody>@for (e of eventos(); track e.idEventoSeguridad ?? e.id ?? $index) {
+            <tr>
+              <td class="whitespace-nowrap">{{ fecha(e) }}</td>
+              <td><span class="insignia bg-aviso-suave text-aviso">{{ e.tipo || 'Evento de seguridad' }}</span></td>
+              <td><span class="insignia" [class.bg-peligro-suave]="estadoHttp(e) === 401 || estadoHttp(e) === 403 || estadoHttp(e) === 429">{{ estadoHttp(e) ?? '—' }}</span></td>
+              <td><span class="font-mono text-xs">{{ e.metodo || '—' }}</span><p class="max-w-xs truncate text-xs text-tenue" [title]="e.ruta || ''">{{ e.ruta || '—' }}</p></td>
+              <td class="font-mono text-xs">{{ e.ip || '—' }}</td>
+              <td class="max-w-48 truncate text-xs" [title]="userAgent(e) || ''">{{ userAgent(e) || '—' }}</td>
+            </tr>
+          }</tbody>
+        </table>
+      }
+    </div>
+    <footer class="flex items-center justify-between gap-3 border-t border-borde-suave px-4 py-3 text-sm">
+      <span class="text-tenue">Página {{ pagina() + 1 }}@if (total() != null) { · {{ total() }} registros }</span>
+      <div class="flex gap-2">
+        <button type="button" class="btn-secundario btn-sm" (click)="moverPagina(-1)" [disabled]="pagina() === 0">Anterior</button>
+        <button type="button" class="btn-secundario btn-sm" (click)="moverPagina(1)" [disabled]="!haySiguiente()">Siguiente</button>
+      </div>
+    </footer>
+  }
+</section>

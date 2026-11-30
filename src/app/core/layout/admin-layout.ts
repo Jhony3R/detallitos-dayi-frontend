@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { InventarioService } from '../../features/inventario/data/inventario.service';
+import { ToastService } from '../ui/toast.service';
 
 interface EnlaceMenu {
   ruta: string;
@@ -20,6 +21,7 @@ interface EnlaceMenu {
 export class AdminLayout implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly inventario = inject(InventarioService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -32,6 +34,7 @@ export class AdminLayout implements OnInit {
     { ruta: '/admin/delivery', texto: 'Delivery', icono: 'local_shipping' },
     { ruta: '/admin/repartidores', texto: 'Repartidores', icono: 'two_wheeler' },
     { ruta: '/admin/clientes', texto: 'Clientes', icono: 'group' },
+    { ruta: '/admin/auditoria', texto: 'Auditoría', icono: 'manage_search' },
     { ruta: '/admin/catalogo', texto: 'Catálogo y recetas', icono: 'menu_book' },
     { ruta: '/admin/ajustes', texto: 'Ajustes', icono: 'settings' },
   ];
@@ -55,5 +58,10 @@ export class AdminLayout implements OnInit {
       next: (r) => this.alertas.set(r.alertasPendientes),
       error: () => this.alertas.set(0),
     });
+  }
+
+  protected salir(): void {
+    this.toast.info('Sesión cerrada.');
+    this.auth.cerrarSesion();
   }
 }

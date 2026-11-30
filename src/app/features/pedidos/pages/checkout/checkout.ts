@@ -119,6 +119,7 @@ export class Checkout implements OnInit {
           this.nuevaDireccion.set(false);
           this.formDireccion.reset();
           this.guardandoDireccion.set(false);
+          this.toast.exito('Dirección guardada y seleccionada para la entrega.');
         },
         error: (e) => {
           this.toast.error(e, 'No se pudo guardar la dirección');

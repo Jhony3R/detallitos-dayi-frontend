@@ -1,11 +1,13 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { catchError, finalize, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
+import { ActividadService } from '../ui/actividad.service';
 
 /** Añade el token JWT a las llamadas a /api y cierra la sesión si el backend responde 401. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
+  const actividad = inject(ActividadService);
   const token = auth.token();
   const esApi = req.url.startsWith('/api/');
   const esLogin = req.url.startsWith('/api/auth/login') || req.url.startsWith('/api/auth/registro');
@@ -15,6 +17,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
       : req;
 
+  if (esApi) actividad.iniciar();
+
   return next(peticion).pipe(
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse && err.status === 401 && !esLogin) {
@@ -22,5 +26,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
       return throwError(() => err);
     }),
+    finalize(() => { if (esApi) actividad.terminar(); }),
   );
 };

@@ -19,6 +19,11 @@ export class Carrito {
 
   protected readonly subtotal = subtotalItem;
 
+  protected quitar(uid: string): void {
+    this.carrito.quitar(uid);
+    this.toast.info('Producto retirado del carrito.');
+  }
+
   /** La imagen se perdió al recargar la página (los archivos no se guardan en el navegador). */
   protected imagenPerdida(item: ItemCarrito): boolean {
     return !!item.nombreImagenReferencia && !this.carrito.archivoDe(item.uid);
@@ -36,5 +41,6 @@ export class Carrito {
       return;
     }
     this.carrito.adjuntar(item.uid, archivo);
+    this.toast.exito('Imagen de referencia adjuntada.');
   }
 }

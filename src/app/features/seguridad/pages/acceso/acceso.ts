@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { mensajeError } from '../../../../core/api/api-error';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { ToastService } from '../../../../core/ui/toast.service';
 
 type Modo = 'login' | 'registro';
 
@@ -17,6 +18,7 @@ export class Acceso implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly toast = inject(ToastService);
 
   protected readonly modo = signal<Modo>('login');
   protected readonly enviando = signal(false);
@@ -47,6 +49,8 @@ export class Acceso implements OnInit {
     }
     if (q.get('expirada')) {
       this.aviso.set('Tu sesión expiró. Vuelve a iniciar sesión.');
+    } else if (q.get('volver') === '/checkout') {
+      this.aviso.set('Para confirmar tu pedido necesitas iniciar sesión o crear una cuenta. Tu carrito se conservará.');
     }
   }
 
@@ -64,7 +68,10 @@ export class Acceso implements OnInit {
     this.enviando.set(true);
     this.error.set(null);
     this.auth.login(username.trim(), password).subscribe({
-      next: () => this.redirigir(),
+      next: () => {
+        this.toast.exito(`¡Bienvenido${this.auth.nombreCorto() ? `, ${this.auth.nombreCorto()}` : ''}!`);
+        this.redirigir();
+      },
       error: (e) => {
         this.enviando.set(false);
         this.error.set(
@@ -98,7 +105,10 @@ export class Acceso implements OnInit {
         },
       })
       .subscribe({
-        next: () => this.redirigir(),
+        next: () => {
+          this.toast.exito('¡Tu cuenta está lista! Bienvenido a Detallitos Dayi.');
+          this.redirigir();
+        },
         error: (e) => {
           this.enviando.set(false);
           this.error.set(mensajeError(e, 'No se pudo crear la cuenta'));
