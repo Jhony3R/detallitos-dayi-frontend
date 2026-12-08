@@ -74,6 +74,17 @@
     <router-outlet />
   </main>
 
+  <a
+    [href]="enlaceWhatsapp"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-emerald-600"
+    aria-label="Contactar a la dueña por WhatsApp"
+  >
+    <span class="material-symbols-outlined">chat</span>
+    <span>Escríbenos por WhatsApp</span>
+  </a>
+
   <footer class="bg-noche text-white/70">
     <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-end md:justify-between">
       <div>
@@ -81,7 +92,11 @@
         <p class="mt-1 text-sm">Regalos y arreglos personalizados, hechos a mano para cada ocasión.</p>
       </div>
       <p class="text-xs">© {{ anio }} Detallitos Dayi. Todos los derechos reservados.</p>
-      <nav class="flex gap-4 text-xs"><a routerLink="/terminos" class="hover:text-white">Términos y condiciones</a><a routerLink="/reclamos" class="hover:text-white">Libro de reclamaciones</a></nav>
+      <nav class="flex flex-wrap gap-4 text-xs">
+        <a [href]="enlaceWhatsapp" target="_blank" rel="noopener noreferrer" class="hover:text-white">Contactar por WhatsApp</a>
+        <a routerLink="/terminos" class="hover:text-white">Términos y condiciones</a>
+        <a routerLink="/reclamos" class="hover:text-white">Libro de reclamaciones</a>
+      </nav>
     </div>
   </footer>
 </div>

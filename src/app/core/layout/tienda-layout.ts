@@ -4,6 +4,9 @@ import { AuthService } from '../auth/auth.service';
 import { CarritoService } from '../../features/pedidos/data/carrito.service';
 import { ToastService } from '../ui/toast.service';
 
+const WHATSAPP_DUENA = '51930995166';
+const MENSAJE_WHATSAPP = 'Hola, quisiera hacer una consulta.';
+
 /** Marco de la tienda: cabecera con navegación y carrito, y pie de página. */
 @Component({
   selector: 'app-tienda-layout',
@@ -16,6 +19,7 @@ export class TiendaLayout {
   private readonly toast = inject(ToastService);
   protected readonly menuAbierto = signal(false);
   protected readonly anio = new Date().getFullYear();
+  protected readonly enlaceWhatsapp = `https://wa.me/${WHATSAPP_DUENA}?text=${encodeURIComponent(MENSAJE_WHATSAPP)}`;
 
   protected salir(): void {
     this.menuAbierto.set(false);
