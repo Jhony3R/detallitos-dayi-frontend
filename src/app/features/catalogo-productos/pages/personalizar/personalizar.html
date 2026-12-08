@@ -33,7 +33,7 @@
         <div class="tarjeta overflow-hidden">
           <div class="relative aspect-square bg-superficie-baja">
             @if (imagenes().length > 0) {
-              <img [src]="imagenes()[imagenActiva()].urlImagen" [alt]="p.nombre" class="h-full w-full object-cover" />
+              <img [apiAssetUrl]="imagenes()[imagenActiva()].urlImagen" [alt]="p.nombre" class="h-full w-full object-cover" />
             } @else {
               <div class="flex h-full items-center justify-center text-borde"><span class="material-symbols-outlined text-8xl!">redeem</span></div>
             }
@@ -45,7 +45,7 @@
             <div class="flex gap-2 p-3">
               @for (img of imagenes(); track img.idProductoImagen; let i = $index) {
                 <button type="button" class="h-16 w-16 overflow-hidden rounded-lg border-2" [class.border-primario]="imagenActiva() === i" [class.border-transparent]="imagenActiva() !== i" (click)="imagenActiva.set(i)">
-                  <img [src]="img.urlImagen" alt="" class="h-full w-full object-cover" />
+                  <img [apiAssetUrl]="img.urlImagen" alt="" class="h-full w-full object-cover" />
                 </button>
               }
             </div>

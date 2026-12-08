@@ -7,6 +7,7 @@ import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { ahoraIsoLocal, HORAS_ENTREGA, horaParaApi, hoyIso, sumarDias } from '../../../../core/util/fechas';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Cliente } from '../../../clientes/data/clientes.models';
@@ -31,6 +32,7 @@ import { PedidosService } from '../../data/pedidos.service';
     RouterLink,
     DatePipe,
     SolesPipe,
+    ApiAssetDirective,
     EstadoVacio,
     InsigniaEstado,
     CambiarEstadoPedido,

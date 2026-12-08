@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { CarritoService } from '../../../pedidos/data/carrito.service';
 import { Color, ComplementoPublico, ProductoDetalle } from '../../data/catalogo.models';
@@ -21,7 +22,7 @@ export const MAX_ESPECIFICACIONES = 500;
  */
 @Component({
   selector: 'app-personalizar',
-  imports: [FormsModule, RouterLink, SolesPipe, EstadoVacio],
+  imports: [FormsModule, RouterLink, SolesPipe, EstadoVacio, ApiAssetDirective],
   templateUrl: './personalizar.html',
 })
 export class Personalizar implements OnInit {

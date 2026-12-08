@@ -7,6 +7,7 @@ import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { HORAS_ENTREGA, horaCorta, horaParaApi, hoyIso, sumarDias } from '../../../../core/util/fechas';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Cliente } from '../../../clientes/data/clientes.models';
@@ -36,7 +37,7 @@ const TITULOS: Record<string, { titulo: string; icono: string }> = {
 /** "Mis pedidos": historial y seguimiento del cliente (R3.5, R3.6). */
 @Component({
   selector: 'app-mis-pedidos',
-  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado],
+  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, ApiAssetDirective],
   templateUrl: './mis-pedidos.html',
 })
 export class MisPedidos {

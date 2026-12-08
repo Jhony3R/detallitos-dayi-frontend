@@ -18,10 +18,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const solicitud = url === req.url ? req : req.clone({ url });
   const headers: Record<string, string> = {};
 
-  if (esBackend && environment.apiBaseUrl) {
+  if (esBackend) {
     headers['ngrok-skip-browser-warning'] = 'true';
   }
-  if (esApi && token && !esLogin) {
+  if (esBackend && token && !esLogin) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 

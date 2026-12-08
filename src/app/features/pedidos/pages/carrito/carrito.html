@@ -15,7 +15,7 @@
           <article class="tarjeta flex flex-col gap-4 p-4 sm:flex-row">
             <div class="h-28 w-full shrink-0 overflow-hidden rounded-xl bg-superficie-baja sm:w-28">
               @if (item.imagen) {
-                <img [src]="item.imagen" [alt]="item.nombre" class="h-full w-full object-cover" />
+                <img [apiAssetUrl]="item.imagen" [alt]="item.nombre" class="h-full w-full object-cover" />
               } @else {
                 <div class="flex h-full items-center justify-center text-borde"><span class="material-symbols-outlined text-4xl!">redeem</span></div>
               }

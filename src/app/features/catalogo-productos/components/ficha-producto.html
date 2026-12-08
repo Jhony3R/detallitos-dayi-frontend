@@ -61,7 +61,7 @@
       <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
         @for (img of imagenes(); track img.idProductoImagen) {
           <div class="overflow-hidden rounded-xl border" [class.border-primario]="img.esPrincipal" [class.border-borde-suave]="!img.esPrincipal">
-            <img [src]="img.urlImagen" alt="" class="aspect-square w-full object-cover" />
+            <img [apiAssetUrl]="img.urlImagen" alt="" class="aspect-square w-full object-cover" />
             <div class="flex items-center justify-between p-2 text-xs">
               @if (img.esPrincipal) {
                 <span class="insignia bg-crema text-primario-oscuro">Principal</span>

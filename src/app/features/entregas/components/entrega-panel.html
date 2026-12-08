@@ -16,7 +16,7 @@
     </p>
     <p class="text-xs text-tenue">{{ e.modalidad }} · Envío {{ e.costoEnvio === null ? 'pendiente de cotización' : (e.costoEnvio | soles) }}</p>
     @if (e.detalleCotizacion) { <p class="text-xs text-tinta-suave">{{ e.detalleCotizacion }}</p> }
-    @if (e.fotoArmadoRuta) { <a [href]="e.fotoArmadoRuta" target="_blank" rel="noopener" class="btn-texto">Ver foto del pedido armado</a> }
+    @if (e.fotoArmadoRuta) { <a [apiAssetUrl]="e.fotoArmadoRuta" target="_blank" rel="noopener" class="btn-texto">Ver foto del pedido armado</a> }
     @if (mostrarEnlacePedido()) { <label class="btn-secundario btn-sm cursor-pointer">{{ subiendoFoto() ? 'Subiendo…' : 'Cargar foto del ramo armado' }}<input type="file" accept="image/jpeg,image/png" class="hidden" [disabled]="subiendoFoto()" (change)="cargarFoto($event)" /></label> }
     <p class="flex gap-2"><span class="material-symbols-outlined text-primario">event</span>
       {{ e.fechaEntrega | date: "EEE d 'de' MMM yyyy" }} · {{ horaCorta(e.horaAproximada) }} aprox.

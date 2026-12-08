@@ -106,8 +106,8 @@
                       @if (d.personalizacion?.imagenes?.length) {
                         <div class="mt-2 flex gap-2">
                           @for (img of d.personalizacion?.imagenes ?? []; track img.idImagenReferencia) {
-                            <a [href]="img.rutaArchivo" target="_blank" rel="noopener" class="h-16 w-16 overflow-hidden rounded-lg border border-borde-suave">
-                              <img [src]="img.rutaArchivo" [alt]="img.nombreArchivo" class="h-full w-full object-cover" />
+                            <a [apiAssetUrl]="img.rutaArchivo" target="_blank" rel="noopener" class="h-16 w-16 overflow-hidden rounded-lg border border-borde-suave">
+                              <img [apiAssetUrl]="img.rutaArchivo" [alt]="img.nombreArchivo" class="h-full w-full object-cover" />
                             </a>
                           }
                         </div>

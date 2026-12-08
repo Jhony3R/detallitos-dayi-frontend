@@ -7,6 +7,7 @@ import { ToastService } from '../../../core/ui/toast.service';
 import { SolesPipe } from '../../../shared/pipes/soles.pipe';
 import { HORAS_ENTREGA, horaCorta, horaParaApi, hoyIso } from '../../../core/util/fechas';
 import { InsigniaEstado } from '../../../shared/ui/insignia-estado';
+import { ApiAssetDirective } from '../../../shared/ui/api-asset.directive';
 import { Entrega, EstadoEntrega, Notificacion, Repartidor, TRANSICIONES_ENTREGA } from '../data/entregas.models';
 import { EntregasService } from '../data/entregas.service';
 
@@ -16,7 +17,7 @@ import { EntregasService } from '../data/entregas.service';
  */
 @Component({
   selector: 'app-entrega-panel',
-  imports: [FormsModule, DatePipe, RouterLink, InsigniaEstado, SolesPipe],
+  imports: [FormsModule, DatePipe, RouterLink, InsigniaEstado, SolesPipe, ApiAssetDirective],
   templateUrl: './entrega-panel.html',
 })
 export class EntregaPanel implements OnInit {

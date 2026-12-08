@@ -4,13 +4,14 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { CarritoService, ItemCarrito, subtotalItem } from '../../data/carrito.service';
 
 /** Carrito (pantalla que no estaba en los bocetos). */
 @Component({
   selector: 'app-carrito',
-  imports: [RouterLink, SolesPipe, EstadoVacio, FormsModule],
+  imports: [RouterLink, SolesPipe, EstadoVacio, FormsModule, ApiAssetDirective],
   templateUrl: './carrito.html',
 })
 export class Carrito {

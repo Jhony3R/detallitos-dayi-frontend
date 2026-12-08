@@ -4,6 +4,7 @@ import { catchError, Observable, of } from 'rxjs';
 import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { Modal } from '../../../../shared/ui/modal';
 import { Insumo } from '../../../inventario/data/inventario.models';
@@ -27,7 +28,7 @@ interface Edicion {
 /** Catálogo y recetas: productos, categorías, colores y complementos (R2.1–R2.3). */
 @Component({
   selector: 'app-admin-catalogo',
-  imports: [FormsModule, SolesPipe, EstadoVacio, Modal, FichaProducto],
+  imports: [FormsModule, SolesPipe, EstadoVacio, Modal, FichaProducto, ApiAssetDirective],
   templateUrl: './admin-catalogo.html',
 })
 export class AdminCatalogo implements OnInit {
