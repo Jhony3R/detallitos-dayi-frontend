@@ -16,11 +16,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const esLogin = req.url.startsWith('/api/auth/login') || req.url.startsWith('/api/auth/registro');
   const url = esBackend && environment.apiBaseUrl ? `${environment.apiBaseUrl}${req.url}` : req.url;
   const solicitud = url === req.url ? req : req.clone({ url });
+  const headers: Record<string, string> = {};
 
-  const peticion =
-    esApi && token && !esLogin
-      ? solicitud.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-      : solicitud;
+  if (esBackend && environment.apiBaseUrl) {
+    headers['ngrok-skip-browser-warning'] = 'true';
+  }
+  if (esApi && token && !esLogin) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const peticion = Object.keys(headers).length ? solicitud.clone({ setHeaders: headers }) : solicitud;
 
   if (esApi) actividad.iniciar();
 
