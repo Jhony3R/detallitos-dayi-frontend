@@ -7,6 +7,8 @@ import { ToastService } from '../../../../core/ui/toast.service';
 import { HORAS_ENTREGA, horaParaApi, hoyIso, sumarDias } from '../../../../core/util/fechas';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
+import { CatalogoService } from '../../../catalogo-productos/data/catalogo.service';
+import { maximoPedidoProducto } from '../../../catalogo-productos/data/catalogo.models';
 import { Cliente, Direccion } from '../../../clientes/data/clientes.models';
 import { MedioPago } from '../../../pagos/data/pagos.models';
 import { CarritoService, subtotalItem } from '../../data/carrito.service';
@@ -34,6 +36,7 @@ export class Checkout implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly legal = inject(LegalService);
+  private readonly catalogo = inject(CatalogoService);
 
   protected readonly horas = HORAS_ENTREGA;
   protected readonly hoy = hoyIso();
@@ -203,9 +206,25 @@ export class Checkout implements OnInit {
 
     this.procesando.set(true);
     const entrega = this.formEntrega.getRawValue();
-    const items = this.carrito.items();
     let pedido: Pedido | null = null;
     try {
+      this.progreso.set('Verificando disponibilidad…');
+      const idsProductos = [...new Set(this.carrito.items().map((item) => item.idProducto))];
+      const productos = await firstValueFrom(forkJoin(idsProductos.map((id) => this.catalogo.producto(id))));
+      this.carrito.actualizarLimitesStock(
+        productos.map((producto) => ({
+          idProducto: producto.idProducto,
+          cantidadMaximaPedido: maximoPedidoProducto(producto),
+        })),
+      );
+      const productosExcedidos = this.carrito.productosConExcesoStock();
+      if (productosExcedidos.length > 0) {
+        this.procesando.set(false);
+        this.toast.info(`El stock cambió para: ${productosExcedidos.join(', ')}. Ajusta las cantidades en el carrito.`);
+        return;
+      }
+
+      const items = this.carrito.items();
       this.progreso.set('Registrando tu pedido…');
       pedido = await firstValueFrom(
         this.cuenta.crearPedido(entrega.observaciones.trim() || null, this.carrito.detallesParaPedido(), this.terminos()!.version),

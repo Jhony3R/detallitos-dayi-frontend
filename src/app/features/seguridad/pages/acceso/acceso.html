@@ -64,7 +64,7 @@
               <label class="etiqueta" for="username">Usuario</label>
               <div class="relative">
                 <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">person</span>
-                <input id="username" formControlName="username" class="campo pl-10!" autocomplete="username" placeholder="Tu usuario" />
+                <input id="username" formControlName="username" class="campo pl-10!" maxlength="50" autocomplete="username" placeholder="Tu usuario" />
               </div>
               @if (invalido('login', 'username')) {
                 <p class="campo-error">Ingresa tu usuario.</p>
@@ -74,7 +74,7 @@
               <label class="etiqueta" for="password">Contraseña</label>
               <div class="relative">
                 <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">lock</span>
-                <input id="password" formControlName="password" [type]="verPassword() ? 'text' : 'password'" class="campo px-10!" autocomplete="current-password" placeholder="••••••••" />
+                <input id="password" formControlName="password" [type]="verPassword() ? 'text' : 'password'" class="campo px-10!" maxlength="72" autocomplete="current-password" placeholder="••••••••" />
                 <button type="button" class="absolute top-1/2 right-3 -translate-y-1/2 text-tenue hover:text-tinta" (click)="verPassword.set(!verPassword())" [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
                   <span class="material-symbols-outlined">{{ verPassword() ? 'visibility_off' : 'visibility' }}</span>
                 </button>
@@ -100,32 +100,32 @@
           <form [formGroup]="registro" (ngSubmit)="crearCuenta()" class="grid grid-cols-2 gap-4" novalidate>
             <div class="col-span-2">
               <label class="etiqueta" for="nombres">Nombres *</label>
-              <input id="nombres" formControlName="nombres" class="campo" autocomplete="given-name" />
-              @if (invalido('registro', 'nombres')) { <p class="campo-error">Los nombres son obligatorios.</p> }
+              <input id="nombres" formControlName="nombres" class="campo" filtroCaracteres="nombre" maxlength="100" autocomplete="given-name" />
+              @if (invalido('registro', 'nombres')) { <p class="campo-error">Usa solo letras, espacios, apóstrofes o guiones en los nombres.</p> }
             </div>
             <div>
               <label class="etiqueta" for="apP">Apellido paterno *</label>
-              <input id="apP" formControlName="apellidoPaterno" class="campo" autocomplete="family-name" />
-              @if (invalido('registro', 'apellidoPaterno')) { <p class="campo-error">Obligatorio.</p> }
+              <input id="apP" formControlName="apellidoPaterno" class="campo" filtroCaracteres="nombre" maxlength="60" autocomplete="family-name" />
+              @if (invalido('registro', 'apellidoPaterno')) { <p class="campo-error">Ingresa un apellido válido, usando letras, espacios, apóstrofes o guiones.</p> }
             </div>
             <div>
               <label class="etiqueta" for="apM">Apellido materno</label>
-              <input id="apM" formControlName="apellidoMaterno" class="campo" />
+              <input id="apM" formControlName="apellidoMaterno" class="campo" filtroCaracteres="nombre" maxlength="60" />
             </div>
             <div>
               <label class="etiqueta" for="tel">Teléfono / WhatsApp *</label>
-              <input id="tel" formControlName="telefono" class="campo" inputmode="tel" placeholder="987654321" autocomplete="tel" />
-              @if (invalido('registro', 'telefono')) { <p class="campo-error">Ingresa un número válido (9 dígitos).</p> }
+              <input id="tel" formControlName="telefono" type="tel" class="campo" filtroCaracteres="telefono" maxlength="12" inputmode="tel" placeholder="987654321" autocomplete="tel" />
+              @if (invalido('registro', 'telefono')) { <p class="campo-error">Ingresa 9 dígitos o +51 seguido de 9 dígitos.</p> }
             </div>
             <div>
               <label class="etiqueta" for="correo">Correo</label>
-              <input id="correo" formControlName="correo" type="email" class="campo" autocomplete="email" />
+              <input id="correo" formControlName="correo" type="email" class="campo" maxlength="120" autocomplete="email" />
               @if (invalido('registro', 'correo')) { <p class="campo-error">Correo inválido.</p> }
             </div>
             <div class="col-span-2">
               <label class="etiqueta" for="usuario">Usuario *</label>
-              <input id="usuario" formControlName="username" class="campo" autocomplete="username" />
-              @if (invalido('registro', 'username')) { <p class="campo-error">Entre 4 y 50 caracteres.</p> }
+              <input id="usuario" formControlName="username" class="campo" maxlength="50" pattern="[A-Za-z0-9._-]+" autocomplete="username" />
+              @if (invalido('registro', 'username')) { <p class="campo-error">Usa entre 4 y 50 letras, números, puntos, guiones o guiones bajos.</p> }
             </div>
             <div>
               <label class="etiqueta" for="pass">Contraseña *</label>

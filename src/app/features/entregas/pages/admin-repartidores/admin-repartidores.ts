@@ -7,6 +7,8 @@ import { Persona } from '../../../../shared/models/comun.models';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Modal } from '../../../../shared/ui/modal';
+import { FiltroCaracteresDirective } from '../../../../shared/ui/filtro-caracteres.directive';
+import { PATRON_NOMBRE_PERSONA, PATRON_TELEFONO } from '../../../../shared/validators/validacion-campos';
 import { ClientesService } from '../../../clientes/data/clientes.service';
 import { Repartidor } from '../../data/entregas.models';
 import { EntregasService } from '../../data/entregas.service';
@@ -14,7 +16,7 @@ import { EntregasService } from '../../data/entregas.service';
 /** Repartidores (R0.2) — pantalla que no estaba en los bocetos. */
 @Component({
   selector: 'app-admin-repartidores',
-  imports: [ReactiveFormsModule, FormsModule, EstadoVacio, InsigniaEstado, Modal],
+  imports: [ReactiveFormsModule, FormsModule, EstadoVacio, InsigniaEstado, Modal, FiltroCaracteresDirective],
   templateUrl: './admin-repartidores.html',
 })
 export class AdminRepartidores implements OnInit {
@@ -33,10 +35,10 @@ export class AdminRepartidores implements OnInit {
   protected idPersonaExistente: number | null = null;
 
   protected readonly form = this.fb.nonNullable.group({
-    nombres: ['', [Validators.required, Validators.maxLength(100)]],
-    apellidoPaterno: ['', [Validators.required, Validators.maxLength(60)]],
-    apellidoMaterno: ['', Validators.maxLength(60)],
-    telefono: ['', [Validators.required, Validators.pattern(/^\+?[0-9]{9,14}$/)]],
+    nombres: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(PATRON_NOMBRE_PERSONA)]],
+    apellidoPaterno: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(PATRON_NOMBRE_PERSONA)]],
+    apellidoMaterno: ['', [Validators.maxLength(60), Validators.pattern(PATRON_NOMBRE_PERSONA)]],
+    telefono: ['', [Validators.required, Validators.pattern(PATRON_TELEFONO)]],
     correo: ['', [Validators.email, Validators.maxLength(120)]],
   });
 

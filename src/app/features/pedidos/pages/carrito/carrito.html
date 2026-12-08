@@ -64,8 +64,9 @@
                 <div class="flex items-center gap-1 rounded-lg border border-borde">
                   <button type="button" class="px-2 py-1 hover:bg-superficie-baja" (click)="carrito.cambiarCantidad(item.uid, item.cantidad - 1)" aria-label="Quitar uno"><span class="material-symbols-outlined">remove</span></button>
                   <span class="w-8 text-center text-sm font-semibold">{{ item.cantidad }}</span>
-                  <button type="button" class="px-2 py-1 hover:bg-superficie-baja" (click)="carrito.cambiarCantidad(item.uid, item.cantidad + 1)" aria-label="Agregar uno"><span class="material-symbols-outlined">add</span></button>
+                  <button type="button" class="px-2 py-1 hover:bg-superficie-baja disabled:cursor-not-allowed disabled:opacity-40" [disabled]="!carrito.puedeAumentarCantidad(item.uid)" (click)="carrito.cambiarCantidad(item.uid, item.cantidad + 1)" aria-label="Agregar uno"><span class="material-symbols-outlined">add</span></button>
                 </div>
+                <p class="text-xs text-tenue">Máximo disponible: {{ item.cantidadMaximaPedido }}</p>
                 <button type="button" class="btn-texto text-peligro!" (click)="quitar(item.uid)">
                   <span class="material-symbols-outlined">delete</span> Quitar
                 </button>

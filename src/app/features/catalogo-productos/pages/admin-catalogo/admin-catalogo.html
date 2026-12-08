@@ -175,7 +175,7 @@
     <form class="space-y-4" (ngSubmit)="guardarEdicion()">
       <div>
         <label class="etiqueta" for="enom">Nombre *</label>
-        <input id="enom" class="campo" name="nombre" [(ngModel)]="e.nombre" maxlength="80" />
+        <input id="enom" class="campo" name="nombre" [(ngModel)]="e.nombre" maxlength="80" required />
       </div>
       @if (e.tipo !== 'color') {
         <div>
@@ -187,7 +187,7 @@
         <div class="flex items-end gap-3">
           <div class="flex-1">
             <label class="etiqueta" for="ehex">Código de color</label>
-            <input id="ehex" class="campo" name="hex" [(ngModel)]="e.codigoHex" maxlength="7" placeholder="#RRGGBB" />
+            <input id="ehex" class="campo" name="hex" [(ngModel)]="e.codigoHex" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#RRGGBB" />
           </div>
           <input type="color" class="h-11 w-14 cursor-pointer rounded-lg border border-borde" name="picker" [(ngModel)]="e.codigoHex" aria-label="Elegir color" />
         </div>
@@ -196,7 +196,7 @@
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="etiqueta" for="epre">Precio (S/) *</label>
-            <input id="epre" type="number" min="0" step="0.01" class="campo" name="precio" [(ngModel)]="e.precio" />
+            <input id="epre" type="number" min="0" step="0.01" class="campo" name="precio" [(ngModel)]="e.precio" required />
           </div>
           <div>
             <label class="etiqueta" for="eins">Insumo asociado</label>

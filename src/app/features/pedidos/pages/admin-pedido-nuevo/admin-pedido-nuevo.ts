@@ -99,6 +99,11 @@ export class AdminPedidoNuevo implements OnInit {
   protected productoSeleccionado(): ProductoAdmin | null {
     return this.productos().find((p) => p.idProducto === this.idProducto) ?? null;
   }
+
+  protected maximoCantidad(producto: ProductoAdmin): number {
+    return producto.stockDisponible ?? (producto.disponible ? 99 : 0);
+  }
+
   protected esRamoRosas(nombre: string): boolean { return /ramo.*rosa|rosa.*ramo/i.test(nombre); }
 
   protected alternar(id: number): void {
@@ -115,15 +120,22 @@ export class AdminPedidoNuevo implements OnInit {
 
   protected agregarLinea(): void {
     const producto = this.productoSeleccionado();
-    if (!producto || this.cantidad < 1) {
+    if (!producto || !producto.disponible || !Number.isInteger(this.cantidad) || this.cantidad < 1) {
       this.toast.info('Elige un producto y una cantidad válida.');
+      return;
+    }
+    const cantidadExistente = this.lineas()
+      .filter((linea) => linea.producto.idProducto === producto.idProducto)
+      .reduce((total, linea) => total + linea.cantidad, 0);
+    if (cantidadExistente + this.cantidad > this.maximoCantidad(producto)) {
+      this.toast.info(`La cantidad total supera el stock disponible de ${producto.nombre}.`);
       return;
     }
     if (producto.productoColor.length > 0 && !this.idColor) {
       this.toast.info('Elige el color del producto.');
       return;
     }
-    if (this.esRamoRosas(producto.nombre) && (!this.numeroRosas || this.numeroRosas < 1)) { this.toast.info('Indica cuántas rosas tendrá el ramo.'); return; }
+    if (this.esRamoRosas(producto.nombre) && (!this.numeroRosas || !Number.isInteger(this.numeroRosas) || this.numeroRosas < 1 || this.numeroRosas > 999)) { this.toast.info('Indica entre 1 y 999 rosas para el ramo.'); return; }
     this.lineas.update((l) => [
       ...l,
       {

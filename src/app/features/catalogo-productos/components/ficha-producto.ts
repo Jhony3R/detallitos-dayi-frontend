@@ -57,7 +57,7 @@ export class FichaProducto implements OnInit {
     nombre: ['', [Validators.required, Validators.maxLength(120)]],
     idCategoriaProducto: [0, Validators.min(1)],
     precio: [0, [Validators.required, Validators.min(0)]],
-    stockDisponible: [0, [Validators.required, Validators.min(0)]],
+    stockDisponible: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
     descripcion: ['', Validators.maxLength(5000)],
     caracteristicas: ['', Validators.maxLength(5000)],
   });
@@ -149,10 +149,11 @@ export class FichaProducto implements OnInit {
 
   protected guardarStock(): void {
     const p = this.actual();
-    if (!p || this.nuevoStock < 0) {
+    if (!p || !Number.isInteger(this.nuevoStock) || this.nuevoStock < 0) {
+      this.toast.info('El stock debe ser un número entero igual o mayor que cero.');
       return;
     }
-    this.api.actualizarStock(p.idProducto, Math.floor(this.nuevoStock)).subscribe({
+    this.api.actualizarStock(p.idProducto, this.nuevoStock).subscribe({
       next: (g) => {
         this.toast.exito('Stock actualizado.');
         this.actual.set(g);

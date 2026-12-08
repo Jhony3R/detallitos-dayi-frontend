@@ -1,7 +1,217 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { mensajeError } from '../../../core/api/api-error';
+import { FiltroCaracteresDirective } from '../../../shared/ui/filtro-caracteres.directive';
+import { PATRON_CORREO, PATRON_NOMBRE_PERSONA, PATRON_TELEFONO } from '../../../shared/validators/validacion-campos';
 import { LegalService, Reclamo, ReclamoRequest, TipoReclamo } from '../data/legal.service';
-@Component({ selector:'app-reclamos', imports:[FormsModule], template:`<main class="mx-auto max-w-3xl px-4 py-10"><h1 class="text-4xl font-semibold">Libro de reclamaciones</h1><div class="mt-6 grid gap-6 md:grid-cols-2"><form class="tarjeta space-y-3 p-6" (ngSubmit)="enviar()"><h2 class="text-xl font-semibold">Registrar reclamo o queja</h2><select class="campo" [(ngModel)]="tipo" name="tipo"><option value="RECLAMO">Reclamo</option><option value="QUEJA">Queja</option></select><input class="campo" name="nombre" [(ngModel)]="nombreConsumidor" placeholder="Nombre completo" required><input class="campo" name="documento" [(ngModel)]="documentoConsumidor" placeholder="DNI / documento" required><input class="campo" name="domicilio" [(ngModel)]="domicilioConsumidor" placeholder="Domicilio" required><input class="campo" name="telefono" [(ngModel)]="telefonoConsumidor" placeholder="Teléfono" required><input class="campo" type="email" name="correo" [(ngModel)]="correoConsumidor" placeholder="Correo" required><textarea class="campo min-h-20" name="detalle" [(ngModel)]="detalleBienServicio" placeholder="Detalle del bien o servicio" required></textarea><input class="campo" type="number" min="0" step="0.01" name="monto" [(ngModel)]="montoReclamado" placeholder="Monto reclamado (S/)" required><textarea class="campo min-h-24" name="descripcion" [(ngModel)]="descripcion" placeholder="Describe lo ocurrido" required></textarea><textarea class="campo min-h-20" name="pedido" [(ngModel)]="pedidoConcreto" placeholder="¿Qué solución solicitas?" required></textarea><button class="btn-primario w-full" [disabled]="enviando()">Registrar</button>@if(codigo()){<p class="rounded-lg bg-exito-suave p-3 text-sm">Código de seguimiento: <strong>{{codigo()}}</strong></p>}</form><section class="tarjeta h-fit space-y-3 p-6"><h2 class="text-xl font-semibold">Consultar estado</h2><input class="campo" [(ngModel)]="codigoConsulta" placeholder="Código de seguimiento"><button class="btn-secundario w-full" (click)="consultar()">Consultar</button>@if(estado(); as r){<div class="rounded-lg bg-superficie-baja p-3 text-sm"><p><b>Estado:</b> {{r.estado}}</p>@if(r.respuesta){<p class="mt-2"><b>Respuesta:</b> {{r.respuesta}}</p>}</div>}@if(error()){<p class="text-sm text-peligro">{{error()}}</p>}</section></div></main>` })
-export class ReclamosPage { private api=inject(LegalService); protected tipo:TipoReclamo='RECLAMO'; protected nombreConsumidor=''; protected domicilioConsumidor=''; protected documentoConsumidor=''; protected telefonoConsumidor=''; protected correoConsumidor=''; protected detalleBienServicio=''; protected montoReclamado=0; protected descripcion=''; protected pedidoConcreto=''; protected codigoConsulta=''; protected codigo=signal(''); protected estado=signal<Reclamo|null>(null); protected error=signal(''); protected enviando=signal(false);
- enviar(){const dto:ReclamoRequest={tipo:this.tipo,nombreConsumidor:this.nombreConsumidor,domicilioConsumidor:this.domicilioConsumidor,documentoConsumidor:this.documentoConsumidor,telefonoConsumidor:this.telefonoConsumidor,correoConsumidor:this.correoConsumidor,detalleBienServicio:this.detalleBienServicio,montoReclamado:this.montoReclamado,descripcion:this.descripcion,pedidoConcreto:this.pedidoConcreto};this.enviando.set(true);this.api.registrarReclamo(dto).subscribe({next:r=>{this.codigo.set(r.codigoSeguimiento);this.enviando.set(false);},error:()=>{this.error.set('No se pudo registrar. Revisa los datos e intenta nuevamente.');this.enviando.set(false);}})}
- consultar(){this.error.set('');this.api.estadoReclamo(this.codigoConsulta.trim()).subscribe({next:r=>this.estado.set(r),error:()=>{this.estado.set(null);this.error.set('No encontramos ese código de seguimiento.')}})} }
+
+interface DatosFormularioReclamo {
+  tipo: TipoReclamo;
+  nombres: string;
+  apellidos: string;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  domicilio: string;
+  correo: string;
+  detalle: string;
+  pedidoConsumidor: string;
+  menorEdad: boolean;
+  telefono: string;
+  bienServicio: string;
+  montoReclamado: number | null;
+}
+
+export function crearReclamoRequest(datos: DatosFormularioReclamo): ReclamoRequest {
+  const dto: ReclamoRequest = {
+    tipo: datos.tipo,
+    nombres: datos.nombres.trim(),
+    apellidos: datos.apellidos.trim(),
+    tipoDocumento: datos.tipoDocumento.trim(),
+    numeroDocumento: datos.numeroDocumento.trim(),
+    domicilio: datos.domicilio.trim(),
+    correo: datos.correo.trim(),
+    detalle: datos.detalle.trim(),
+    pedidoConsumidor: datos.pedidoConsumidor.trim(),
+    menorEdad: datos.menorEdad,
+  };
+  if (datos.telefono.trim()) {
+    dto.telefono = datos.telefono.trim();
+  }
+  if (datos.bienServicio.trim()) {
+    dto.bienServicio = datos.bienServicio.trim();
+  }
+  if (datos.montoReclamado !== null) {
+    dto.montoReclamado = datos.montoReclamado;
+  }
+  return dto;
+}
+
+@Component({
+  selector: 'app-reclamos',
+  imports: [FormsModule, FiltroCaracteresDirective],
+  template: `
+    <main class="mx-auto max-w-3xl px-4 py-10">
+      <h1 class="text-4xl font-semibold">Libro de reclamaciones</h1>
+      <div class="mt-6 grid gap-6 md:grid-cols-2">
+        <form class="tarjeta space-y-3 p-6" (ngSubmit)="enviar()">
+          <h2 class="text-xl font-semibold">Registrar reclamo o queja</h2>
+          <select class="campo" [(ngModel)]="tipo" name="tipo">
+            <option value="RECLAMO">Reclamo</option>
+            <option value="QUEJA">Queja</option>
+          </select>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <input class="campo" filtroCaracteres="nombre" name="nombres" [(ngModel)]="nombres" maxlength="100" placeholder="Nombres" autocomplete="given-name" required>
+            <input class="campo" filtroCaracteres="nombre" name="apellidos" [(ngModel)]="apellidos" maxlength="120" placeholder="Apellidos" autocomplete="family-name" required>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <input class="campo" filtroCaracteres="nombre" name="tipoDocumento" [(ngModel)]="tipoDocumento" maxlength="30" placeholder="Tipo de documento (DNI)" required>
+            <input class="campo" filtroCaracteres="documento" name="numeroDocumento" [(ngModel)]="numeroDocumento" maxlength="20" placeholder="Número de documento" required>
+          </div>
+          <input class="campo" name="domicilio" [(ngModel)]="domicilio" maxlength="255" placeholder="Domicilio" autocomplete="street-address" required>
+          <input class="campo" type="tel" filtroCaracteres="telefono" name="telefono" [(ngModel)]="telefono" maxlength="12" inputmode="tel" placeholder="Teléfono (opcional)" autocomplete="tel">
+          <input class="campo" type="email" name="correo" [(ngModel)]="correo" maxlength="120" placeholder="Correo electrónico" autocomplete="email" required>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="menorEdad" [(ngModel)]="menorEdad">
+            Soy menor de edad
+          </label>
+          <textarea class="campo min-h-20" name="bienServicio" [(ngModel)]="bienServicio" maxlength="500" placeholder="Bien o servicio relacionado (opcional)"></textarea>
+          <input class="campo" type="number" min="0" step="0.01" name="montoReclamado" [(ngModel)]="montoReclamado" placeholder="Monto reclamado en soles (opcional)">
+          <textarea class="campo min-h-24" name="detalle" [(ngModel)]="detalle" maxlength="5000" placeholder="Describe lo ocurrido" required></textarea>
+          <textarea class="campo min-h-20" name="pedidoConsumidor" [(ngModel)]="pedidoConsumidor" maxlength="2000" placeholder="¿Qué solución solicitas?" required></textarea>
+          @if (error()) {
+            <p class="text-sm text-peligro" role="alert">{{ error() }}</p>
+          }
+          <button class="btn-primario w-full" [disabled]="enviando()">Registrar</button>
+          @if (codigo()) {
+            <p class="rounded-lg bg-exito-suave p-3 text-sm">Código de seguimiento: <strong>{{ codigo() }}</strong></p>
+          }
+        </form>
+
+        <section class="tarjeta h-fit space-y-3 p-6">
+          <h2 class="text-xl font-semibold">Consultar estado</h2>
+          <input class="campo" [(ngModel)]="codigoConsulta" placeholder="Código de seguimiento">
+          <button class="btn-secundario w-full" (click)="consultar()">Consultar</button>
+          @if (estado(); as reclamo) {
+            <div class="rounded-lg bg-superficie-baja p-3 text-sm">
+              <p><b>Estado:</b> {{ reclamo.estado }}</p>
+              @if (reclamo.respuesta) {
+                <p class="mt-2"><b>Respuesta:</b> {{ reclamo.respuesta }}</p>
+              }
+            </div>
+          }
+          @if (errorConsulta()) {
+            <p class="text-sm text-peligro" role="alert">{{ errorConsulta() }}</p>
+          }
+        </section>
+      </div>
+    </main>
+  `,
+})
+export class ReclamosPage {
+  private readonly api = inject(LegalService);
+
+  protected tipo: TipoReclamo = 'RECLAMO';
+  protected nombres = '';
+  protected apellidos = '';
+  protected tipoDocumento = 'DNI';
+  protected numeroDocumento = '';
+  protected domicilio = '';
+  protected telefono = '';
+  protected correo = '';
+  protected menorEdad = false;
+  protected bienServicio = '';
+  protected montoReclamado: number | null = null;
+  protected detalle = '';
+  protected pedidoConsumidor = '';
+  protected codigoConsulta = '';
+  protected readonly codigo = signal('');
+  protected readonly estado = signal<Reclamo | null>(null);
+  protected readonly error = signal('');
+  protected readonly errorConsulta = signal('');
+  protected readonly enviando = signal(false);
+
+  protected enviar(): void {
+    if (this.montoReclamado !== null && (!Number.isFinite(this.montoReclamado) || this.montoReclamado < 0)) {
+      this.error.set('El monto reclamado debe ser un número igual o mayor que cero.');
+      return;
+    }
+
+    const dto = crearReclamoRequest({
+      tipo: this.tipo,
+      nombres: this.nombres,
+      apellidos: this.apellidos,
+      tipoDocumento: this.tipoDocumento,
+      numeroDocumento: this.numeroDocumento,
+      domicilio: this.domicilio,
+      correo: this.correo,
+      detalle: this.detalle,
+      pedidoConsumidor: this.pedidoConsumidor,
+      menorEdad: this.menorEdad,
+      telefono: this.telefono,
+      bienServicio: this.bienServicio,
+      montoReclamado: this.montoReclamado,
+    });
+    const camposObligatorios = [
+      dto.nombres,
+      dto.apellidos,
+      dto.tipoDocumento,
+      dto.numeroDocumento,
+      dto.domicilio,
+      dto.correo,
+      dto.detalle,
+      dto.pedidoConsumidor,
+    ];
+    if (camposObligatorios.some((valor) => !valor)) {
+      this.error.set('Completa todos los campos obligatorios.');
+      return;
+    }
+    if (
+      !PATRON_NOMBRE_PERSONA.test(dto.nombres) ||
+      !PATRON_NOMBRE_PERSONA.test(dto.apellidos) ||
+      !PATRON_NOMBRE_PERSONA.test(dto.tipoDocumento)
+    ) {
+      this.error.set('Revisa nombres, apellidos y tipo de documento; contienen caracteres no permitidos.');
+      return;
+    }
+    if (
+      (dto.tipoDocumento.toUpperCase() === 'DNI' && !/^[0-9]{8}$/.test(dto.numeroDocumento)) ||
+      (dto.tipoDocumento.toUpperCase() !== 'DNI' && !/^[A-Z0-9-]{5,20}$/.test(dto.numeroDocumento))
+    ) {
+      this.error.set('Ingresa un número de documento válido.');
+      return;
+    }
+    if (!PATRON_CORREO.test(dto.correo)) {
+      this.error.set('Ingresa un correo válido.');
+      return;
+    }
+    if (dto.telefono && !PATRON_TELEFONO.test(dto.telefono)) {
+      this.error.set('Ingresa 9 dígitos o +51 seguido de 9 dígitos.');
+      return;
+    }
+
+    this.error.set('');
+    this.errorConsulta.set('');
+    this.enviando.set(true);
+    this.api.registrarReclamo(dto).subscribe({
+      next: (reclamo) => {
+        this.codigo.set(reclamo.codigoSeguimiento);
+        this.enviando.set(false);
+      },
+      error: (e: unknown) => {
+        this.error.set(mensajeError(e, 'No se pudo registrar el reclamo. Revisa los datos e intenta nuevamente.'));
+        this.enviando.set(false);
+      },
+    });
+  }
+
+  protected consultar(): void {
+    this.errorConsulta.set('');
+    this.api.estadoReclamo(this.codigoConsulta.trim()).subscribe({
+      next: (reclamo) => this.estado.set(reclamo),
+      error: () => {
+        this.estado.set(null);
+        this.errorConsulta.set('No encontramos ese código de seguimiento.');
+      },
+    });
+  }
+}

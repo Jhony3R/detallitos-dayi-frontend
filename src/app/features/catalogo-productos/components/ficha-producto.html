@@ -26,7 +26,7 @@
           </div>
           <div>
             <label class="etiqueta" for="psto">Stock *</label>
-            <input id="psto" type="number" min="0" step="1" class="campo" formControlName="stockDisponible" />
+            <input id="psto" type="number" min="0" step="1" class="campo" formControlName="stockDisponible" required />
           </div>
         </div>
         <div class="sm:col-span-2">
@@ -106,7 +106,7 @@
       <div class="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-borde p-3">
         <div>
           <label class="etiqueta" for="nst">Ajustar stock del producto</label>
-          <input id="nst" type="number" min="0" step="1" class="campo w-32" [(ngModel)]="nuevoStock" />
+          <input id="nst" type="number" min="0" step="1" class="campo w-32" [(ngModel)]="nuevoStock" required />
         </div>
         <button type="button" class="btn-secundario" (click)="guardarStock()">Guardar stock</button>
         <p class="text-xs text-tenue">El backend no registra este cambio en el kardex (solo insumos).</p>

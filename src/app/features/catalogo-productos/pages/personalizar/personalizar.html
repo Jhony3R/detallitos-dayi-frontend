@@ -70,11 +70,16 @@
               <p class="font-display text-2xl text-primario">{{ p.precio | soles }}</p>
             </div>
             <div class="flex items-center gap-1 rounded-lg border border-borde">
-              <button type="button" class="px-3 py-2 hover:bg-superficie-baja" (click)="cambiarCantidad(-1)" aria-label="Quitar uno"><span class="material-symbols-outlined">remove</span></button>
+              <button type="button" class="px-3 py-2 hover:bg-superficie-baja" [disabled]="cantidad() <= 1" (click)="cambiarCantidad(-1)" aria-label="Quitar uno"><span class="material-symbols-outlined">remove</span></button>
               <span class="w-8 text-center font-semibold">{{ cantidad() }}</span>
-              <button type="button" class="px-3 py-2 hover:bg-superficie-baja" (click)="cambiarCantidad(1)" aria-label="Agregar uno"><span class="material-symbols-outlined">add</span></button>
+              <button type="button" class="px-3 py-2 hover:bg-superficie-baja" [disabled]="cantidad() >= maximoDisponible()" (click)="cambiarCantidad(1)" aria-label="Agregar uno"><span class="material-symbols-outlined">add</span></button>
             </div>
           </div>
+          @if (stockExactoDisponible()) {
+            <p class="mt-2 text-right text-xs text-tenue">Máximo disponible: {{ maximoDisponible() }} unidad(es)</p>
+          } @else if (p.disponible) {
+            <p class="mt-2 text-right text-xs text-aviso">El catálogo aún no informa el stock exacto; temporalmente solo se puede pedir 1 unidad.</p>
+          }
         </div>
       </section>
 

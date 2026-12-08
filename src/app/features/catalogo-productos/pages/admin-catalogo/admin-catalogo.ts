@@ -133,6 +133,14 @@ export class AdminCatalogo implements OnInit {
       this.toast.info('El nombre es obligatorio.');
       return;
     }
+    if (e.tipo === 'complemento' && (!Number.isFinite(e.precio) || e.precio < 0)) {
+      this.toast.info('El precio del complemento debe ser un número igual o mayor que cero.');
+      return;
+    }
+    if (e.tipo === 'color' && e.codigoHex && !/^#[0-9A-Fa-f]{6}$/.test(e.codigoHex)) {
+      this.toast.info('El código de color debe tener el formato #RRGGBB.');
+      return;
+    }
     const nombre = e.nombre.trim();
     const descripcion = e.descripcion.trim() || null;
     const peticion: Observable<unknown> =

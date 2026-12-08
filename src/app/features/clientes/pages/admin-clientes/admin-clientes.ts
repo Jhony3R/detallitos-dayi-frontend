@@ -9,11 +9,13 @@ import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Modal } from '../../../../shared/ui/modal';
+import { FiltroCaracteresDirective } from '../../../../shared/ui/filtro-caracteres.directive';
 import { Pedido } from '../../../pedidos/data/pedidos.models';
 import { PedidosService } from '../../../pedidos/data/pedidos.service';
 import { Cliente, ClienteRequest } from '../../data/clientes.models';
 import { ClientesService } from '../../data/clientes.service';
 import { SelectorMapa } from '../../../../shared/ui/selector-mapa';
+import { PATRON_CORREO, PATRON_NOMBRE_PERSONA, PATRON_TELEFONO } from '../../../../shared/validators/validacion-campos';
 
 interface DireccionForm {
   direccion: string;
@@ -37,7 +39,7 @@ interface ClienteForm {
 /** Directorio de clientes y sus direcciones (R1.1, R1.2). */
 @Component({
   selector: 'app-admin-clientes',
-  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, Modal, SelectorMapa],
+  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, Modal, SelectorMapa, FiltroCaracteresDirective],
   templateUrl: './admin-clientes.html',
 })
 export class AdminClientes implements OnInit {
@@ -189,8 +191,20 @@ export class AdminClientes implements OnInit {
       this.toast.info('Nombres y apellido paterno son obligatorios.');
       return;
     }
-    if (!/^\+?[0-9]{9,14}$/.test(f.telefono.trim())) {
-      this.toast.info('El teléfono es obligatorio (9 dígitos).');
+    if (
+      !PATRON_NOMBRE_PERSONA.test(f.nombres.trim()) ||
+      !PATRON_NOMBRE_PERSONA.test(f.apellidoPaterno.trim()) ||
+      (f.apellidoMaterno.trim() && !PATRON_NOMBRE_PERSONA.test(f.apellidoMaterno.trim()))
+    ) {
+      this.toast.info('Los nombres y apellidos solo pueden contener letras, espacios, apóstrofes o guiones.');
+      return;
+    }
+    if (!PATRON_TELEFONO.test(f.telefono.trim())) {
+      this.toast.info('Ingresa 9 dígitos o +51 seguido de 9 dígitos.');
+      return;
+    }
+    if (f.correo.trim() && !PATRON_CORREO.test(f.correo.trim())) {
+      this.toast.info('Ingresa un correo válido.');
       return;
     }
     const direcciones = f.direcciones.filter((d) => d.direccion.trim());

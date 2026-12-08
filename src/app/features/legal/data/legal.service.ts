@@ -6,9 +6,20 @@ export interface Terminos { version: string; contenido?: string; texto?: string;
 export interface TerminosRequest { version: string; contenido: string; }
 export type TipoReclamo = 'RECLAMO' | 'QUEJA';
 export interface ReclamoRequest {
-  tipo: TipoReclamo; nombreConsumidor: string; domicilioConsumidor: string; documentoConsumidor: string;
-  telefonoConsumidor: string; correoConsumidor: string; detalleBienServicio: string; montoReclamado: number;
-  descripcion: string; pedidoConcreto: string; idPedidoRelacionado?: number | null;
+  tipo: TipoReclamo;
+  nombres: string;
+  apellidos: string;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  domicilio: string;
+  correo: string;
+  detalle: string;
+  pedidoConsumidor: string;
+  menorEdad: boolean;
+  telefono?: string | null;
+  bienServicio?: string | null;
+  montoReclamado?: number | null;
+  idPedido?: number | null;
 }
 export interface Reclamo {
   idReclamo: number; codigoSeguimiento: string; tipo: TipoReclamo; estado: string; respuesta?: string | null;
