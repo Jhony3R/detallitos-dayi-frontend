@@ -1,7 +1,16 @@
 import { Persona } from '../../../shared/models/comun.models';
 import { Direccion } from '../../clientes/data/clientes.models';
 
-export type NombreEstadoEntrega = 'PROGRAMADA' | 'REPROGRAMADA' | 'EN_RUTA' | 'ENTREGADA' | 'CANCELADA';
+export type NombreEstadoEntrega =
+  | 'PUNTO_PENDIENTE_CONFIRMACION'
+  | 'COTIZACION_PENDIENTE'
+  | 'COTIZACION_ENVIADA'
+  | 'PROGRAMADA'
+  | 'REPROGRAMADA'
+  | 'EN_RUTA'
+  | 'ENTREGADA'
+  | 'CANCELADA';
+export type ModalidadEntrega = 'DOMICILIO' | 'PUNTO_ACORDADO';
 
 /** Transiciones que acepta PATCH /api/entrega/{id}/estado (copiadas de EntregaServiceImpl). */
 export const TRANSICIONES_ENTREGA: Record<string, NombreEstadoEntrega[]> = {
@@ -30,7 +39,15 @@ export interface Entrega {
   nombreCliente: string;
   estado: EstadoEntrega;
   repartidor: Repartidor | null;
-  direccion: Direccion;
+  direccion: Direccion | null;
+  modalidad: ModalidadEntrega;
+  costoEnvio: number | null;
+  puntoEntrega: string | null;
+  detalleCotizacion: string | null;
+  cotizadaEn: string | null;
+  costoAceptadoEn: string | null;
+  puntoConfirmadoEn: string | null;
+  fotoArmadoRuta: string | null;
   fechaEntrega: string;
   horaAproximada: string;
   fechaEntregaReal: string | null;
@@ -42,7 +59,9 @@ export interface Entrega {
 export interface EntregaRequest {
   idPedido: number;
   idRepartidor: number | null;
-  idDireccionCliente: number;
+  modalidad: ModalidadEntrega;
+  idDireccionCliente: number | null;
+  puntoEntrega: string | null;
   fechaEntrega: string;
   horaAproximada: string;
   observaciones: string | null;
@@ -50,10 +69,18 @@ export interface EntregaRequest {
 
 export interface EntregaActualizarRequest {
   idRepartidor: number | null;
-  idDireccionCliente: number;
   fechaEntrega: string;
   horaAproximada: string;
   observaciones: string | null;
+}
+
+export interface CotizacionEntregaRequest {
+  costoEnvio: number;
+  detalleCotizacion: string;
+}
+
+export interface ConfirmarPuntoEntregaRequest {
+  puntoEntrega: string;
 }
 
 export interface Notificacion {

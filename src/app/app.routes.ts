@@ -21,6 +21,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'catalogo' },
       { path: 'catalogo', children: catalogoProductosRoutes },
       ...pedidosRoutes,
+      { path: 'terminos', title: 'Términos y condiciones', loadComponent: () => import('./features/legal/pages/terminos').then(m => m.TerminosPage) },
+      { path: 'reclamos', title: 'Libro de reclamaciones', loadComponent: () => import('./features/legal/pages/reclamos').then(m => m.ReclamosPage) },
     ],
   },
 
@@ -39,6 +41,7 @@ export const routes: Routes = [
       { path: 'auditoria', loadComponent: () => import('./features/auditoria/pages/admin-auditoria/admin-auditoria').then((m) => m.AdminAuditoria) },
       { path: 'catalogo', children: catalogoAdminRoutes },
       { path: 'ajustes', children: ajustesRoutes },
+      { path: 'legal', title: 'Términos y reclamaciones', loadComponent: () => import('./features/legal/pages/admin-legal').then(m => m.AdminLegal) },
     ],
   },
 

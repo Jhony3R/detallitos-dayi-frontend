@@ -8,6 +8,7 @@ import {
   ImagenReferencia,
   Pedido,
   PedidoRequest,
+  CancelacionPedido,
 } from './pedidos.models';
 
 /** Pedidos para la administradora (requiere rol ADMIN). */
@@ -43,6 +44,12 @@ export class PedidosService {
   crear(dto: PedidoRequest): Observable<Pedido> {
     return this.http.post<Pedido>('/api/pedido', dto);
   }
+
+  cancelaciones(): Observable<CancelacionPedido[]> { return this.http.get<CancelacionPedido[]>('/api/pedido/cancelaciones'); }
+  cancelarPorNegocio(id: number, motivo: string): Observable<CancelacionPedido> { return this.http.post<CancelacionPedido>(`/api/pedido/${id}/cancelacion`, { motivo }); }
+  resolverCancelacion(id: number, montoReembolso: number, motivoDecision: string): Observable<CancelacionPedido> { return this.http.patch<CancelacionPedido>(`/api/pedido/cancelaciones/${id}/resolver`, { montoReembolso, motivoDecision }); }
+  rechazarCancelacion(id: number, motivoDecision: string): Observable<CancelacionPedido> { return this.http.patch<CancelacionPedido>(`/api/pedido/cancelaciones/${id}/rechazar`, { motivoDecision }); }
+  registrarReembolso(id: number, referencia: string, observacion: string): Observable<CancelacionPedido> { return this.http.patch<CancelacionPedido>(`/api/pedido/cancelaciones/${id}/reembolso-realizado`, { referencia, observacion }); }
 
   cambiarEstado(id: number, idEstadoPedido: number, observacion: string | null): Observable<Pedido> {
     return this.http.patch<Pedido>(`/api/pedido/${id}/estado`, { idEstadoPedido, observacion });

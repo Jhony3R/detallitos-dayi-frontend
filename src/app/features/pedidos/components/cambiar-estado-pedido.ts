@@ -12,9 +12,9 @@ import { PedidosService } from '../data/pedidos.service';
  * ENTREGADO/CANCELADO (punto 7 de la revisión); aquí se guía el flujo normal.
  */
 export const SIGUIENTES_ESTADOS: Record<string, string[]> = {
-  PENDIENTE: ['EN_PREPARACION', 'CANCELADO'],
-  EN_PREPARACION: ['LISTO', 'CANCELADO'],
-  LISTO: ['ENTREGADO', 'CANCELADO'],
+  PENDIENTE: ['EN_PREPARACION'],
+  EN_PREPARACION: ['LISTO'],
+  LISTO: ['ENTREGADO'],
 };
 
 @Component({

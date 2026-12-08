@@ -79,6 +79,8 @@
                   }
                 </ol>
               }
+              @if (cancelacion(); as c) { <p class="mt-4 rounded-lg bg-aviso-suave p-3 text-sm">Solicitud de cancelación: <strong>{{c.estado}}</strong>. @if(c.motivoDecision){ {{c.motivoDecision}} } @if(c.montoReembolso !== null){ Monto de reembolso: {{c.montoReembolso | soles}}. }</p> }
+              @if (p.estado.nombre !== 'CANCELADO' && p.estado.nombre !== 'ENTREGADO' && !cancelacion()) { <div class="mt-4 rounded-lg border border-borde-suave p-3"><label class="etiqueta" [for]="'motivo-cancelacion-' + p.idPedido">¿Necesitas cancelar este pedido?</label><textarea class="campo min-h-16" [id]="'motivo-cancelacion-' + p.idPedido" [(ngModel)]="motivoCancelacion" placeholder="Cuéntanos el motivo"></textarea><button class="btn-secundario mt-2" [disabled]="enviando() || !motivoCancelacion.trim()" (click)="solicitarCancelacion()">Solicitar cancelación</button></div> }
             </div>
 
             <div class="grid gap-6 xl:grid-cols-2">
@@ -156,7 +158,19 @@
                   @if (entrega(); as e) {
                     <div class="mt-4 space-y-2 text-sm">
                       <p class="flex gap-2"><span class="material-symbols-outlined text-primario">location_on</span>
-                        <span>{{ e.direccion.direccion }}@if (e.direccion.referencia) { <span class="block text-tenue">Ref.: {{ e.direccion.referencia }}</span> }</span></p>
+                        <span>{{ e.modalidad === 'PUNTO_ACORDADO' ? e.puntoEntrega : e.direccion?.direccion }}@if (e.modalidad === 'DOMICILIO' && e.direccion?.referencia) { <span class="block text-tenue">Ref.: {{ e.direccion?.referencia }}</span> }</span></p>
+                      @if (e.modalidad === 'DOMICILIO') {
+                        <p class="text-sm">Costo de envío: {{ e.costoEnvio === null ? 'pendiente de cotización' : (e.costoEnvio | soles) }}</p>
+                        @if (e.detalleCotizacion) { <p class="text-sm text-tinta-suave">{{ e.detalleCotizacion }}</p> }
+                        @if (e.estado.nombre === 'COTIZACION_PENDIENTE') { <p class="text-sm text-tenue">La tienda está preparando la cotización del envío. El costo aún no está incluido en el total.</p> }
+                        @if (e.estado.nombre === 'COTIZACION_ENVIADA') {
+                          <div class="rounded-xl bg-aviso-suave p-4 text-sm">
+                            <p>La cotización aún no está incluida en el total del pedido.</p>
+                            <button type="button" class="btn-primario mt-3" [disabled]="enviando()" (click)="aceptarCotizacion()">Aceptar cotización de envío</button>
+                          </div>
+                        }
+                      }
+                      @if (e.estado.nombre === 'PUNTO_PENDIENTE_CONFIRMACION') { <p class="text-sm text-tenue">La tienda debe confirmar el punto de encuentro.</p> }
                       <p class="flex gap-2"><span class="material-symbols-outlined text-primario">event</span>
                         {{ e.fechaEntrega | date: "EEEE d 'de' MMMM" }} · {{ horaCorta(e.horaAproximada) }} aprox.</p>
                       @if (e.repartidor) {
@@ -170,17 +184,24 @@
                     <p class="mt-3 text-sm text-tenue">Aún no hay una entrega programada para este pedido.</p>
                     @if (perfil()) {
                       <div class="mt-3 space-y-3">
-                        <select class="campo" [(ngModel)]="idDireccion" name="dir">
+                        <select class="campo" [(ngModel)]="modalidadEntrega" name="modalidad"><option value="DOMICILIO">Envío a domicilio</option><option value="PUNTO_ACORDADO">Punto acordado</option></select>
+                        @if (modalidadEntrega === 'DOMICILIO') {
+                        <select class="campo" [ngModel]="idDireccion" (ngModelChange)="seleccionarDireccionEntrega($event)" name="dir">
                           <option [ngValue]="null">Dirección…</option>
                           @for (d of direccionesActivas(); track d.idDireccionCliente) { <option [ngValue]="d.idDireccionCliente">{{ d.direccion }}</option> }
                         </select>
+                        <p class="text-xs text-tenue">La tienda te enviará una cotización para que la aceptes antes de agregar el costo al total.</p>
+                        } @else {
+                          <input class="campo" [(ngModel)]="puntoEntrega" name="puntoEntrega" maxlength="255" placeholder="Punto de encuentro acordado" />
+                        }
                         <div class="grid grid-cols-2 gap-3">
                           <input type="date" class="campo" [(ngModel)]="fechaEntrega" name="fecha" [min]="hoy" />
                           <select class="campo" [(ngModel)]="horaEntrega" name="hora">
                             @for (h of horas; track h) { <option [value]="h">{{ h }}</option> }
                           </select>
                         </div>
-                        <button type="button" class="btn-primario w-full" [disabled]="enviando()" (click)="programarEntrega()">Programar entrega</button>
+                        <input class="campo" [(ngModel)]="observacionesEntrega" name="observaciones" maxlength="255" placeholder="Observaciones (opcional)" />
+                        <button type="button" class="btn-primario w-full" [disabled]="enviando()" (click)="programarEntrega()">Solicitar entrega</button>
                       </div>
                     }
                   } @else {

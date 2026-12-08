@@ -2,6 +2,7 @@
    Paleta y tipografía tomadas del sistema de diseño "Elegancia Conmemorativa" de los bocetos. */
 
 @import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
 
 /* Clases que solo aparecen en enlaces [class.xxx] de Angular: se declaran para que Tailwind las genere */
 @source inline("-translate-x-full bg-azul-suave bg-crema bg-crema-suave bg-exito-suave bg-peligro-suave bg-primario bg-superficie bg-superficie-baja border-aviso border-azul border-borde border-borde-suave border-exito border-peligro border-primario border-transparent max-w-3xl max-w-lg opacity-50 opacity-60 ring-4 ring-crema shadow-sm text-aviso text-azul text-exito text-peligro text-primario text-tenue text-white");
@@ -132,3 +133,4 @@
     @apply text-xs font-semibold tracking-[0.18em] text-primario uppercase;
   }
 }
+@import 'leaflet/dist/leaflet.css';

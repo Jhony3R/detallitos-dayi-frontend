@@ -1,0 +1,5 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { LegalService, Terminos } from '../data/legal.service';
+@Component({ selector: 'app-terminos', imports:[DatePipe], template: `<main class="mx-auto max-w-3xl px-4 py-10"><h1 class="text-4xl font-semibold">Términos y condiciones</h1>@if (terminos(); as t) {<p class="mt-2 text-sm text-tenue">Versión {{t.version}} · vigente desde {{t.fechaVigencia | date:'dd/MM/yyyy'}}</p><article class="tarjeta mt-6 whitespace-pre-wrap p-6">{{t.contenido ?? t.texto}}</article>} @else if (error()) {<p class="mt-6 text-peligro">{{error()}}</p>} @else {<p class="mt-6">Cargando términos…</p>}</main>` })
+export class TerminosPage implements OnInit { private api=inject(LegalService); protected terminos=signal<Terminos|null>(null); protected error=signal(''); ngOnInit(){this.api.terminosVigentes().subscribe({next:t=>{if (!t.contenido && !t.texto) this.error.set('El servidor no devolvió el contenido de los términos vigentes.'); else this.terminos.set(t);},error:()=>this.error.set('No se pudieron cargar los términos vigentes.')});} }

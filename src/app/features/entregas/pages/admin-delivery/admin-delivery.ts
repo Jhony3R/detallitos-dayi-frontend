@@ -44,7 +44,7 @@ export class AdminDelivery implements OnInit {
         (!t ||
           x.codigoPedido.toLowerCase().includes(t) ||
           x.nombreCliente.toLowerCase().includes(t) ||
-          x.direccion.direccion.toLowerCase().includes(t) ||
+          ((x.direccion?.direccion ?? '') + (x.puntoEntrega ?? '')).toLowerCase().includes(t) ||
           (x.repartidor?.persona.nombreCompleto ?? '').toLowerCase().includes(t)),
     );
   });

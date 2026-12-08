@@ -144,6 +144,8 @@
             <div class="grid gap-2 rounded-xl border border-borde-suave p-3 sm:grid-cols-[1fr_1fr_auto]">
               <input class="campo" [name]="'dir' + i" [(ngModel)]="d.direccion" maxlength="255" placeholder="Dirección" />
               <input class="campo" [name]="'ref' + i" [(ngModel)]="d.referencia" maxlength="255" placeholder="Referencia" />
+              <select class="campo" [name]="'distrito' + i" [(ngModel)]="d.distrito"><option value="">Distrito</option><option>Ayacucho</option><option>San Juan Bautista</option><option>Carmen Alto</option><option>Jesús Nazareno</option><option>Andrés Avelino Cáceres Dorregaray</option></select>
+              <div class="sm:col-span-2"><app-selector-mapa [latitud]="d.latitud" [longitud]="d.longitud" (coordenadas)="actualizarCoordenadas(d, $event)" /></div>
               <div class="flex items-center gap-2">
                 <label class="flex items-center gap-1 text-xs whitespace-nowrap">
                   <input type="radio" class="accent-primario" [name]="'principal'" [checked]="d.esPrincipal" (change)="marcarPrincipal(f, i)" /> Principal

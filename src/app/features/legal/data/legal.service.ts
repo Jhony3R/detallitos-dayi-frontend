@@ -1,0 +1,28 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export interface Terminos { version: string; contenido?: string; texto?: string; fechaVigencia: string; }
+export interface TerminosRequest { version: string; contenido: string; }
+export type TipoReclamo = 'RECLAMO' | 'QUEJA';
+export interface ReclamoRequest {
+  tipo: TipoReclamo; nombreConsumidor: string; domicilioConsumidor: string; documentoConsumidor: string;
+  telefonoConsumidor: string; correoConsumidor: string; detalleBienServicio: string; montoReclamado: number;
+  descripcion: string; pedidoConcreto: string; idPedidoRelacionado?: number | null;
+}
+export interface Reclamo {
+  idReclamo: number; codigoSeguimiento: string; tipo: TipoReclamo; estado: string; respuesta?: string | null;
+  nombreConsumidor: string; documentoConsumidor: string; descripcion: string; fechaRegistro?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class LegalService {
+  private readonly http = inject(HttpClient);
+  terminosVigentes(): Observable<Terminos> { return this.http.get<Terminos>('/api/terminos/vigentes'); }
+  publicarTerminos(dto: TerminosRequest): Observable<Terminos> { return this.http.post<Terminos>('/api/terminos', dto); }
+  registrarReclamo(dto: ReclamoRequest): Observable<Reclamo> { return this.http.post<Reclamo>('/api/reclamos', dto); }
+  estadoReclamo(codigo: string): Observable<Reclamo> { return this.http.get<Reclamo>(`/api/reclamos/codigo/${encodeURIComponent(codigo)}/estado`); }
+  listarReclamos(): Observable<Reclamo[]> { return this.http.get<Reclamo[]>('/api/reclamos'); }
+  obtenerReclamo(id: number): Observable<Reclamo> { return this.http.get<Reclamo>(`/api/reclamos/${id}`); }
+  responderReclamo(id: number, respuesta: string): Observable<Reclamo> { return this.http.patch<Reclamo>(`/api/reclamos/${id}/respuesta`, { respuesta }); }
+}

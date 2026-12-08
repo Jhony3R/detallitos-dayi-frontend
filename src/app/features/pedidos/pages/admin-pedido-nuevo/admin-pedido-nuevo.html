@@ -58,6 +58,7 @@
         </div>
 
         @if (productoSeleccionado(); as ps) {
+          @if (esRamoRosas(ps.nombre)) { <label class="mt-4 block max-w-48"><span class="etiqueta">Número de rosas (S/ 5 c/u) *</span><input class="campo" type="number" min="1" [(ngModel)]="numeroRosas" /></label> }
           @if (ps.productoColor.length > 0) {
             <p class="etiqueta mt-4">Color</p>
             <div class="flex flex-wrap gap-2">

@@ -30,6 +30,7 @@ export const pedidosRoutes: Routes = [
 
 /** /admin/pedidos */
 export const pedidosAdminRoutes: Routes = [
+  { path: 'cancelaciones', title: 'Cancelaciones · Detallitos Dayi', loadComponent: () => import('./pages/admin-cancelaciones').then(m => m.AdminCancelaciones) },
   {
     path: '',
     title: 'Pedidos · Detallitos Dayi',

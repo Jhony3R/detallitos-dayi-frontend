@@ -48,12 +48,14 @@
             <h2 class="flex items-center gap-2 text-xl font-semibold">
               <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primario font-sans text-sm text-white">2</span> Dirección de entrega
             </h2>
+            <div class="mt-4 flex gap-3"><button type="button" class="btn-secundario" [class.border-primario]="modalidad() === 'DOMICILIO'" (click)="modalidad.set('DOMICILIO')">Envío a domicilio</button><button type="button" class="btn-secundario" [class.border-primario]="modalidad() === 'PUNTO_ACORDADO'" (click)="modalidad.set('PUNTO_ACORDADO')">Punto acordado</button></div>
+            @if (modalidad() === 'DOMICILIO') {
             <div class="mt-4 space-y-3">
               @for (d of direccionesActivas(); track d.idDireccionCliente) {
                 <label class="flex cursor-pointer items-start gap-3 rounded-xl border p-4"
                   [class.border-primario]="idDireccion() === d.idDireccionCliente" [class.bg-crema-suave]="idDireccion() === d.idDireccionCliente"
                   [class.border-borde-suave]="idDireccion() !== d.idDireccionCliente">
-                  <input type="radio" name="direccion" class="mt-1 accent-primario" [checked]="idDireccion() === d.idDireccionCliente" (change)="idDireccion.set(d.idDireccionCliente)" />
+                  <input type="radio" name="direccion" class="mt-1 accent-primario" [checked]="idDireccion() === d.idDireccionCliente" (change)="seleccionarDireccion(d.idDireccionCliente)" />
                   <span>
                     <span class="block font-semibold">{{ d.direccion }}</span>
                     @if (d.referencia) { <span class="block text-sm text-tenue">Ref.: {{ d.referencia }}</span> }
@@ -73,6 +75,7 @@
                   <label class="etiqueta" for="ref">Referencia</label>
                   <input id="ref" formControlName="referencia" class="campo" placeholder="Frente al parque, portón blanco…" />
                 </div>
+                <div class="sm:col-span-2"><label class="etiqueta" for="distrito">Distrito *</label><select id="distrito" formControlName="distrito" class="campo"><option value="">Selecciona tu distrito</option>@for (d of distritos; track d) { <option [value]="d">{{d}}</option> }</select></div>
                 <div class="flex gap-2 sm:col-span-2">
                   <button type="submit" class="btn-primario" [disabled]="guardandoDireccion()">Guardar dirección</button>
                   @if (direccionesActivas().length > 0) {
@@ -81,7 +84,9 @@
                 </div>
               </form>
             } @else {
-              <button type="button" class="btn-texto mt-4" (click)="nuevaDireccion.set(true)"><span class="material-symbols-outlined">add_location_alt</span> Agregar otra dirección</button>
+              <button type="button" class="btn-texto mt-4" (click)="nuevaDireccionForm()"><span class="material-symbols-outlined">add_location_alt</span> Agregar otra dirección</button>
+            }
+            <p class="mt-4 rounded-lg bg-superficie-baja p-3 text-sm text-tinta-suave">La tienda te enviará una cotización del envío. No se cobrará hasta que la aceptes.</p>
             }
           </div>
 
@@ -105,12 +110,28 @@
                 <label class="etiqueta" for="obs">Notas para la tienda</label>
                 <input id="obs" class="campo" formControlName="observaciones" placeholder="Ej.: entregar en portería, es sorpresa…" />
               </div>
+              @if (modalidad() === 'PUNTO_ACORDADO') {
+                <div class="sm:col-span-2">
+                  <label class="etiqueta" for="puntoEntrega">Punto de encuentro *</label>
+                  <input id="puntoEntrega" class="campo" formControlName="puntoEntrega" maxlength="255" placeholder="Ej.: Plaza principal, lado del municipio" />
+                  <p class="mt-1 text-xs text-tenue">La tienda confirmará este punto antes de programar la entrega.</p>
+                </div>
+              }
             </div>
             <p class="mt-3 text-xs text-tenue">La hora es aproximada; la tienda te confirmará por WhatsApp.</p>
           </div>
         } @else {
           <!-- Paso 2: pago -->
           <div class="tarjeta p-6">
+            @if (terminos(); as t) {
+              <label class="mb-2 flex cursor-pointer items-start gap-2 rounded-xl bg-superficie-baja p-3 text-sm">
+                <input type="checkbox" class="mt-1 accent-primario" [checked]="aceptaTerminos()" (change)="aceptaTerminos.set($any($event.target).checked)" />
+                <span>Acepto los <a class="text-primario underline" href="/terminos" target="_blank">términos y condiciones</a>, versión {{ t.version }}.</span>
+              </label>
+              @if (!aceptaTerminos()) { <p class="mb-4 flex items-center gap-1 text-sm text-aviso" role="status"><span class="material-symbols-outlined text-base!">info</span> Para confirmar tu pedido, marca la casilla de aceptación.</p> }
+            } @else {
+              <p class="mb-4 rounded-lg bg-aviso-suave p-3 text-sm text-aviso" role="status">No se pudieron cargar los términos vigentes. No podrás confirmar el pedido hasta que estén disponibles; vuelve a cargar la página.</p>
+            }
             <h2 class="text-xl font-semibold">Medio de pago para el adelanto</h2>
             @if (medios().length === 0) {
               <p class="mt-3 text-sm text-tenue">No hay medios de pago activos. Comunícate con la tienda.</p>
@@ -181,22 +202,22 @@
             </li>
           }
         </ul>
-        @if (paso() === 2 && direccionElegida()) {
+        @if (paso() === 2) {
           <div class="mt-4 rounded-xl bg-superficie-baja p-3 text-xs text-tinta-suave">
             <p class="font-semibold text-tinta">Entrega</p>
-            <p>{{ direccionElegida()!.direccion }}</p>
+            @if (modalidad() === 'PUNTO_ACORDADO') { <p>{{ formEntrega.getRawValue().puntoEntrega }}</p> } @else { <p>{{ direccionElegida()?.direccion }}</p><p>El costo del envío se cotizará después del pedido y solo se sumará si lo aceptas.</p> }
             <p>{{ formEntrega.getRawValue().fechaEntrega }} · {{ formEntrega.getRawValue().horaAproximada }} aprox.</p>
           </div>
         }
         <div class="mt-4 flex justify-between border-t border-borde-suave pt-4 text-sm">
-          <span>Total del pedido</span><span class="font-semibold">{{ carrito.total() | soles }}</span>
+          <span>Total estimado</span><span class="font-semibold">{{ totalEstimado() | soles }}</span>
         </div>
         <div class="mt-3 rounded-xl bg-crema-suave p-4">
           <div class="flex items-end justify-between">
             <span class="text-sm font-semibold text-primario">Adelanto a pagar (50 %)</span>
-            <span class="font-display text-3xl text-primario">{{ carrito.adelanto() | soles }}</span>
+            <span class="font-display text-3xl text-primario">{{ adelantoEstimado() | soles }}</span>
           </div>
-          <p class="mt-1 text-xs text-tenue">Saldo de {{ carrito.total() - carrito.adelanto() | soles }} al recibir tu pedido.</p>
+          <p class="mt-1 text-xs text-tenue">Saldo estimado de {{ totalEstimado() - adelantoEstimado() | soles }} al recibir tu pedido. El total final lo confirma el servidor.</p>
         </div>
 
         @if (paso() === 1) {
@@ -204,7 +225,7 @@
             Continuar al pago <span class="material-symbols-outlined">arrow_forward</span>
           </button>
         } @else {
-          <button type="button" class="btn-primario mt-5 w-full" [disabled]="procesando() || !medio()" (click)="confirmar()">
+          <button type="button" class="btn-primario mt-5 w-full" [disabled]="procesando() || !medio() || !aceptaTerminos() || !terminos()" (click)="confirmar()">
             @if (procesando()) {
               <span class="material-symbols-outlined animate-spin">progress_activity</span> {{ progreso() }}
             } @else {

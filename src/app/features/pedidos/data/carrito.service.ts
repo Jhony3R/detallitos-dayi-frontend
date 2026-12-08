@@ -15,6 +15,7 @@ export interface ItemCarrito {
   imagen: string | null;
   precioUnitario: number;
   cantidad: number;
+  numeroRosas?: number | null;
   idColor: number | null;
   nombreColor: string | null;
   codigoHexColor: string | null;
@@ -53,7 +54,7 @@ export class CarritoService {
 
   readonly items = this.lista.asReadonly();
   readonly cantidadTotal = computed(() => this.lista().reduce((s, i) => s + i.cantidad, 0));
-  readonly total = computed(() => this.lista().reduce((s, i) => s + subtotalItem(i), 0));
+  readonly total = computed(() => this.lista().reduce((s, i) => s + (/ramo.*rosa|rosa.*ramo/i.test(i.nombre) ? 5 * (i.numeroRosas ?? 12) * i.cantidad : subtotalItem(i)), 0));
   readonly adelanto = computed(() => Math.round(this.total() * 50) / 100);
   readonly vacio = computed(() => this.lista().length === 0);
 
@@ -68,6 +69,11 @@ export class CarritoService {
   cambiarCantidad(uid: string, cantidad: number): void {
     const valor = Math.max(1, Math.min(99, Math.round(cantidad)));
     this.guardar(this.lista().map((i) => (i.uid === uid ? { ...i, cantidad: valor } : i)));
+  }
+
+  cambiarNumeroRosas(uid: string, numeroRosas: number): void {
+    const valor = Math.max(1, Math.min(999, Math.round(numeroRosas)));
+    this.guardar(this.lista().map((i) => (i.uid === uid ? { ...i, numeroRosas: valor } : i)));
   }
 
   quitar(uid: string): void {
@@ -101,6 +107,7 @@ export class CarritoService {
     return this.lista().map((i) => ({
       idProducto: i.idProducto,
       cantidad: i.cantidad,
+      ...(/ramo.*rosa|rosa.*ramo/i.test(i.nombre) ? { numeroRosas: i.numeroRosas ?? 12 } : i.numeroRosas ? { numeroRosas: i.numeroRosas } : {}),
       caracteristicas: null,
       // un complemento por cada arreglo pedido
       complementos: i.complementos.map((c) => ({ idComplemento: c.idComplemento, cantidad: i.cantidad })),

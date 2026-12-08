@@ -14,6 +14,7 @@
       <p class="mt-1 text-sm text-tenue">
         {{ p.nombreCliente }} · registrado el {{ p.fechaPedido | date: "d 'de' MMMM yyyy, HH:mm" }}
       </p>
+      @if (p.estadoCancelacion) { <p class="mt-2 text-sm">Cancelación: <strong>{{p.estadoCancelacion}}</strong>@if (p.montoReembolso !== null && p.montoReembolso !== undefined) { · Reembolso {{p.montoReembolso | soles}} }</p> }
     </div>
     <div class="flex items-center gap-3">
       <app-insignia-estado [estado]="p.estado.nombre" />
@@ -39,6 +40,7 @@
                 <div>
                   <p class="font-display text-lg font-semibold">{{ d.nombreProducto }} × {{ d.cantidad }}</p>
                   <p class="text-xs text-tenue">{{ d.precioUnitario | soles }} c/u</p>
+                  @if (d.numeroRosas) { <p class="text-xs text-tenue">{{ d.numeroRosas }} rosas · S/ {{ d.numeroRosas * 5 }} por ramo</p> }
                 </div>
                 <p class="font-semibold">{{ d.subtotal | soles }}</p>
               </div>
@@ -209,6 +211,8 @@
         } @else {
           <form [formGroup]="formEntrega" (ngSubmit)="programarEntrega()" class="space-y-3">
             <p class="text-sm text-tenue">Aún no se programó la entrega.</p>
+            <select class="campo" [(ngModel)]="modalidad" [ngModelOptions]="{standalone:true}"><option value="DOMICILIO">Domicilio</option><option value="PUNTO_ACORDADO">Punto acordado</option></select>
+            @if (modalidad === 'DOMICILIO') {
             <div>
               <label class="etiqueta" for="edir">Dirección del cliente</label>
               <select id="edir" class="campo" formControlName="idDireccionCliente">
@@ -219,6 +223,13 @@
                 <p class="mt-1 text-xs text-aviso">El cliente no tiene direcciones activas. <a routerLink="/admin/clientes" class="btn-texto">Agrégala en Clientes</a></p>
               }
             </div>
+            }
+            @if (modalidad === 'PUNTO_ACORDADO') {
+              <div>
+                <label class="etiqueta" for="epunto">Punto de encuentro</label>
+                <input id="epunto" class="campo" formControlName="puntoEntrega" maxlength="255" />
+              </div>
+            }
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="etiqueta" for="efecha">Fecha</label>
@@ -246,6 +257,9 @@
           </form>
         }
       </section>
+      @if (p.estado.nombre !== 'CANCELADO' && p.estado.nombre !== 'ENTREGADO') {
+        <section class="tarjeta space-y-3 border-peligro/30 p-6"><h2 class="text-lg font-semibold">Cancelación iniciada por el negocio</h2><p class="text-sm text-tenue">La cancelación requiere registrar y gestionar el reembolso desde la sección Cancelaciones.</p><textarea class="campo min-h-16" [(ngModel)]="motivoCancelacion" placeholder="Motivo de cancelación"></textarea><button class="btn-peligro" [disabled]="cancelandoPedido() || !motivoCancelacion.trim()" (click)="cancelarPorNegocio()">Registrar cancelación</button></section>
+      }
     </div>
   </div>
 

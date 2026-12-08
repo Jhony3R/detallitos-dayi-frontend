@@ -13,10 +13,12 @@ import { Pedido } from '../../../pedidos/data/pedidos.models';
 import { PedidosService } from '../../../pedidos/data/pedidos.service';
 import { Cliente, ClienteRequest } from '../../data/clientes.models';
 import { ClientesService } from '../../data/clientes.service';
+import { SelectorMapa } from '../../../../shared/ui/selector-mapa';
 
 interface DireccionForm {
   direccion: string;
   referencia: string;
+  distrito: string;
   esPrincipal: boolean;
   latitud: number | null;
   longitud: number | null;
@@ -35,7 +37,7 @@ interface ClienteForm {
 /** Directorio de clientes y sus direcciones (R1.1, R1.2). */
 @Component({
   selector: 'app-admin-clientes',
-  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, Modal],
+  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, Modal, SelectorMapa],
   templateUrl: './admin-clientes.html',
 })
 export class AdminClientes implements OnInit {
@@ -131,7 +133,7 @@ export class AdminClientes implements OnInit {
       apellidoMaterno: '',
       telefono: '',
       correo: '',
-      direcciones: [{ direccion: '', referencia: '', esPrincipal: true, latitud: null, longitud: null }],
+      direcciones: [{ direccion: '', referencia: '', distrito: '', esPrincipal: true, latitud: null, longitud: null }],
     });
   }
 
@@ -152,6 +154,7 @@ export class AdminClientes implements OnInit {
         .map((d) => ({
           direccion: d.direccion,
           referencia: d.referencia ?? '',
+          distrito: d.distrito ?? '',
           esPrincipal: d.esPrincipal,
           latitud: d.latitud,
           longitud: d.longitud,
@@ -160,8 +163,10 @@ export class AdminClientes implements OnInit {
   }
 
   protected agregarDireccion(f: ClienteForm): void {
-    f.direcciones.push({ direccion: '', referencia: '', esPrincipal: f.direcciones.length === 0, latitud: null, longitud: null });
+    f.direcciones.push({ direccion: '', referencia: '', distrito: '', esPrincipal: f.direcciones.length === 0, latitud: null, longitud: null });
   }
+
+  protected actualizarCoordenadas(d: DireccionForm, p: { latitud: number; longitud: number }): void { d.latitud = p.latitud; d.longitud = p.longitud; }
 
   protected quitarDireccion(f: ClienteForm, i: number): void {
     const eraPrincipal = f.direcciones[i].esPrincipal;
@@ -204,6 +209,7 @@ export class AdminClientes implements OnInit {
       direcciones: direcciones.map((d) => ({
         direccion: d.direccion.trim(),
         referencia: d.referencia.trim() || null,
+        distrito: d.distrito,
         latitud: d.latitud,
         longitud: d.longitud,
         esPrincipal: d.esPrincipal,

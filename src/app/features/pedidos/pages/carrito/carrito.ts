@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -9,7 +10,7 @@ import { CarritoService, ItemCarrito, subtotalItem } from '../../data/carrito.se
 /** Carrito (pantalla que no estaba en los bocetos). */
 @Component({
   selector: 'app-carrito',
-  imports: [RouterLink, SolesPipe, EstadoVacio],
+  imports: [RouterLink, SolesPipe, EstadoVacio, FormsModule],
   templateUrl: './carrito.html',
 })
 export class Carrito {
@@ -18,6 +19,9 @@ export class Carrito {
   private readonly toast = inject(ToastService);
 
   protected readonly subtotal = subtotalItem;
+  protected esRamoRosas(nombre: string): boolean { return /ramo.*rosa|rosa.*ramo/i.test(nombre); }
+  protected cambiarRosas(uid: string, valor: number): void { this.carrito.cambiarNumeroRosas(uid, valor); }
+  protected totalItem(item: ItemCarrito): number { return (this.esRamoRosas(item.nombre) ? 5 * (item.numeroRosas ?? 1) : item.precioUnitario) * item.cantidad + item.complementos.reduce((s, c) => s + c.precio * item.cantidad, 0); }
 
   protected quitar(uid: string): void {
     this.carrito.quitar(uid);
