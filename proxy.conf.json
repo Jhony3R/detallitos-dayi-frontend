@@ -1,11 +1,11 @@
 {
   "/api": {
-    "target": "http://https://trackless-uncopious-domonique.ngrok-free.dev",
+    "target": "https://trackless-uncopious-domonique.ngrok-free.dev",
     "secure": false,
     "changeOrigin": true
   },
   "/uploads": {
-    "target": "http://https://trackless-uncopious-domonique.ngrok-free.dev",
+    "target": "https://trackless-uncopious-domonique.ngrok-free.dev",
     "secure": false,
     "changeOrigin": true
   }

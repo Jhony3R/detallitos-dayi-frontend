@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, finalize, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 import { ActividadService } from '../ui/actividad.service';
 
@@ -10,12 +11,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const actividad = inject(ActividadService);
   const token = auth.token();
   const esApi = req.url.startsWith('/api/');
+  const esUpload = req.url.startsWith('/uploads/');
+  const esBackend = esApi || esUpload;
   const esLogin = req.url.startsWith('/api/auth/login') || req.url.startsWith('/api/auth/registro');
+  const url = esBackend && environment.apiBaseUrl ? `${environment.apiBaseUrl}${req.url}` : req.url;
+  const solicitud = url === req.url ? req : req.clone({ url });
 
   const peticion =
     esApi && token && !esLogin
-      ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-      : req;
+      ? solicitud.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+      : solicitud;
 
   if (esApi) actividad.iniciar();
 
