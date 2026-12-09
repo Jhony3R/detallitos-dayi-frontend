@@ -10,6 +10,7 @@ import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
 import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
+import { Modal } from '../../../../shared/ui/modal';
 import { Cliente } from '../../../clientes/data/clientes.models';
 import { Entrega } from '../../../entregas/data/entregas.models';
 import { MedioPago, Pago } from '../../../pagos/data/pagos.models';
@@ -37,7 +38,7 @@ const TITULOS: Record<string, { titulo: string; icono: string }> = {
 /** "Mis pedidos": historial y seguimiento del cliente (R3.5, R3.6). */
 @Component({
   selector: 'app-mis-pedidos',
-  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, ApiAssetDirective],
+  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, ApiAssetDirective, Modal],
   templateUrl: './mis-pedidos.html',
 })
 export class MisPedidos {
@@ -61,6 +62,7 @@ export class MisPedidos {
   protected readonly detalle = signal<Pedido | null>(null);
   protected readonly historial = signal<HistorialEstado[]>([]);
   protected readonly pagos = signal<Pago[]>([]);
+  protected readonly comprobanteAbierto = signal<string | null>(null);
   protected readonly entrega = signal<Entrega | null>(null);
   protected readonly cancelacion = signal<CancelacionPedido | null>(null);
   protected motivoCancelacion = '';

@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { InventarioService } from '../../features/inventario/data/inventario.service';
@@ -15,7 +15,7 @@ interface EnlaceMenu {
 /** Marco de la consola de administración: barra lateral, barra superior y contenido. */
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink],
   templateUrl: './admin-layout.html',
 })
 export class AdminLayout implements OnInit {
@@ -27,6 +27,7 @@ export class AdminLayout implements OnInit {
 
   protected readonly menuMovil = signal(false);
   protected readonly alertas = signal(0);
+  protected readonly rutaActual = signal(this.router.url);
 
   protected readonly enlaces: EnlaceMenu[] = [
     { ruta: '/admin/pedidos', texto: 'Pedidos', icono: 'receipt_long' },
@@ -51,8 +52,17 @@ export class AdminLayout implements OnInit {
       )
       .subscribe(() => {
       this.menuMovil.set(false);
+      this.rutaActual.set(this.router.url);
       this.cargarAlertas();
     });
+  }
+
+  protected enlaceActivo(ruta: string): boolean {
+    const actual = this.rutaActual().split(/[?#]/, 1)[0];
+    if (ruta === '/admin/pedidos') {
+      return actual === ruta || (actual.startsWith(`${ruta}/`) && !actual.startsWith(`${ruta}/cancelaciones`));
+    }
+    return actual === ruta || actual.startsWith(`${ruta}/`);
   }
 
   private cargarAlertas(): void {

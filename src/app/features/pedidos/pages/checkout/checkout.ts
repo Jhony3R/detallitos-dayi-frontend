@@ -6,7 +6,9 @@ import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { HORAS_ENTREGA, horaParaApi, hoyIso, sumarDias } from '../../../../core/util/fechas';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
+import { Modal } from '../../../../shared/ui/modal';
 import { CatalogoService } from '../../../catalogo-productos/data/catalogo.service';
 import { maximoPedidoProducto } from '../../../catalogo-productos/data/catalogo.models';
 import { Cliente, Direccion } from '../../../clientes/data/clientes.models';
@@ -26,7 +28,7 @@ const MEDIOS_CON_COMPROBANTE = ['YAPE', 'PLIN', 'TRANSFERENCIA'];
  */
 @Component({
   selector: 'app-checkout',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, SolesPipe, EstadoVacio],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, SolesPipe, ApiAssetDirective, EstadoVacio, Modal],
   templateUrl: './checkout.html',
 })
 export class Checkout implements OnInit {
@@ -63,6 +65,8 @@ export class Checkout implements OnInit {
 
   protected readonly medio = signal<MedioPago | null>(null);
   protected readonly comprobante = signal<File | null>(null);
+  protected readonly comprobantePreview = signal<string | null>(null);
+  protected readonly mostrarComprobante = signal(false);
   protected readonly errorComprobante = signal<string | null>(null);
 
   protected readonly direccionesActivas = computed(() => (this.cliente()?.direcciones ?? []).filter((d) => d.activo));
@@ -196,6 +200,16 @@ export class Checkout implements OnInit {
       return;
     }
     this.comprobante.set(archivo);
+    const lector = new FileReader();
+    lector.onload = () => this.comprobantePreview.set(typeof lector.result === 'string' ? lector.result : null);
+    lector.onerror = () => this.toast.error('No se pudo generar la vista previa de la imagen.');
+    lector.readAsDataURL(archivo);
+  }
+
+  protected quitarComprobante(): void {
+    this.comprobante.set(null);
+    this.comprobantePreview.set(null);
+    this.mostrarComprobante.set(false);
   }
 
   /** Crea el pedido, sube imágenes, programa la entrega y registra el adelanto. */

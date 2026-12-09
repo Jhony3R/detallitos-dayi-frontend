@@ -153,7 +153,7 @@
                 <span class="font-semibold text-exito">{{ pg.monto | soles }}</span>
               </div>
               <p class="text-tenue">{{ pg.fechaPago | date: 'dd/MM/yyyy HH:mm' }}@if (pg.numeroOperacion) { · op. {{ pg.numeroOperacion }} }</p>
-              @if (pg.comprobanteRuta) { <a [apiAssetUrl]="pg.comprobanteRuta" target="_blank" rel="noopener" class="btn-texto">Ver comprobante</a> }
+              @if (pg.comprobanteRuta) { <button type="button" class="btn-texto" (click)="comprobanteAbierto.set(pg.comprobanteRuta)">Ver comprobante</button> }
               @if (pg.observaciones) { <p class="text-tinta-suave">{{ pg.observaciones }}</p> }
             </div>
           }
@@ -265,5 +265,10 @@
 
   @if (cambiandoEstado()) {
     <app-cambiar-estado-pedido [pedido]="p" [estados]="estados()" (cambiado)="estadoCambiado($event)" (cerrar)="cambiandoEstado.set(false)" />
+  }
+  @if (comprobanteAbierto(); as comprobante) {
+    <app-modal titulo="Comprobante de pago" sobretitulo="Pago del cliente" ancho="amplio" (cerrar)="comprobanteAbierto.set(null)">
+      <img [apiAssetUrl]="comprobante" alt="Comprobante de pago enviado por el cliente" class="mx-auto max-h-[70vh] max-w-full rounded-lg object-contain" />
+    </app-modal>
   }
 }

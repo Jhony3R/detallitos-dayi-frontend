@@ -10,6 +10,7 @@ import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
 import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
+import { Modal } from '../../../../shared/ui/modal';
 import { Cliente } from '../../../clientes/data/clientes.models';
 import { ClientesService } from '../../../clientes/data/clientes.service';
 import { EntregaPanel } from '../../../entregas/components/entrega-panel';
@@ -33,6 +34,7 @@ import { PedidosService } from '../../data/pedidos.service';
     DatePipe,
     SolesPipe,
     ApiAssetDirective,
+    Modal,
     EstadoVacio,
     InsigniaEstado,
     CambiarEstadoPedido,
@@ -68,6 +70,7 @@ export class AdminPedidoDetalle implements OnInit {
   protected readonly cambiandoEstado = signal(false);
   protected readonly guardandoPago = signal(false);
   protected readonly guardandoEntrega = signal(false);
+  protected readonly comprobanteAbierto = signal<string | null>(null);
   protected modalidad: 'DOMICILIO' | 'PUNTO_ACORDADO' = 'DOMICILIO';
   protected readonly subiendo = signal<number | null>(null);
   protected motivoCancelacion = '';

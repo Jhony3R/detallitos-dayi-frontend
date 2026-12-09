@@ -3,6 +3,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ToastService } from '../../../../core/ui/toast.service';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { UnidadMedida } from '../../../inventario/data/inventario.models';
 import { InventarioService } from '../../../inventario/data/inventario.service';
 import { MedioPago } from '../../../pagos/data/pagos.models';
@@ -11,7 +12,7 @@ import { PagosService } from '../../../pagos/data/pagos.service';
 /** Ajustes: contraseña, unidades de medida y medios de pago. */
 @Component({
   selector: 'app-ajustes',
-  imports: [ReactiveFormsModule, FormsModule],
+  imports: [ReactiveFormsModule, FormsModule, ApiAssetDirective],
   templateUrl: './ajustes.html',
 })
 export class Ajustes implements OnInit {

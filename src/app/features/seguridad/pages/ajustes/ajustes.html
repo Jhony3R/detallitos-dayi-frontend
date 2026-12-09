@@ -63,7 +63,7 @@
       @if (medioId) {
         <label class="btn-secundario w-full cursor-pointer justify-center">{{ medioActual()?.qrImagenUrl ? 'Reemplazar QR' : 'Subir QR' }} (JPG, PNG o WEBP; máx. 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="elegirQr($event)" /></label>
         @if (medioActual()?.qrImagenUrl; as qr) {
-          <img [src]="qr" alt="QR del medio de pago" class="mx-auto mt-2 max-h-40 rounded-lg border border-borde-suave" />
+          <img [apiAssetUrl]="qr" alt="QR del medio de pago" class="mx-auto mt-2 max-h-40 rounded-lg border border-borde-suave" />
           <button type="button" class="btn-texto w-full justify-center text-peligro!" (click)="eliminarQr(medioActual()!)">Eliminar QR</button>
         }
       }
