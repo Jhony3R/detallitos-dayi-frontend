@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { mensajeError } from '../../../core/api/api-error';
 import { FiltroCaracteresDirective } from '../../../shared/ui/filtro-caracteres.directive';
 import { PATRON_CORREO, PATRON_NOMBRE_PERSONA, PATRON_TELEFONO } from '../../../shared/validators/validacion-campos';
-import { LegalService, Reclamo, ReclamoRequest, TipoReclamo } from '../data/legal.service';
+import { LegalService, ConsultaDniResponse, Reclamo, ReclamoRequest, TipoReclamo } from '../data/legal.service';
 
 interface DatosFormularioReclamo {
   tipo: TipoReclamo;
@@ -19,6 +19,7 @@ interface DatosFormularioReclamo {
   telefono: string;
   bienServicio: string;
   montoReclamado: number | null;
+  idPedido?: number | null;
 }
 
 export function crearReclamoRequest(datos: DatosFormularioReclamo): ReclamoRequest {
@@ -43,6 +44,9 @@ export function crearReclamoRequest(datos: DatosFormularioReclamo): ReclamoReque
   if (datos.montoReclamado !== null) {
     dto.montoReclamado = datos.montoReclamado;
   }
+  if (datos.idPedido !== null && datos.idPedido !== undefined) {
+    dto.idPedido = datos.idPedido;
+  }
   return dto;
 }
 
@@ -60,28 +64,38 @@ export function crearReclamoRequest(datos: DatosFormularioReclamo): ReclamoReque
             <option value="QUEJA">Queja</option>
           </select>
           <div class="grid gap-3 sm:grid-cols-2">
-            <input class="campo" filtroCaracteres="nombre" name="nombres" [(ngModel)]="nombres" maxlength="100" placeholder="Nombres" autocomplete="given-name" required>
+            <input class="campo" filtroCaracteres="nombre" name="nombres" [(ngModel)]="nombres" maxlength="120" placeholder="Nombres" autocomplete="given-name" required>
             <input class="campo" filtroCaracteres="nombre" name="apellidos" [(ngModel)]="apellidos" maxlength="120" placeholder="Apellidos" autocomplete="family-name" required>
           </div>
           <div class="grid gap-3 sm:grid-cols-2">
-            <input class="campo" filtroCaracteres="nombre" name="tipoDocumento" [(ngModel)]="tipoDocumento" maxlength="30" placeholder="Tipo de documento (DNI)" required>
-            <input class="campo" filtroCaracteres="documento" name="numeroDocumento" [(ngModel)]="numeroDocumento" maxlength="20" placeholder="Número de documento" required>
+            <input class="campo" filtroCaracteres="nombre" name="tipoDocumento" [(ngModel)]="tipoDocumento" maxlength="12" placeholder="Tipo de documento (DNI)" required>
+            <div class="flex gap-2">
+              <input class="campo min-w-0 flex-1" filtroCaracteres="documento" name="numeroDocumento" [ngModel]="numeroDocumento" (ngModelChange)="cambioNumeroDocumento($event)" [disabled]="consultandoDni()" maxlength="20" placeholder="Número de documento" required>
+              @if (tipoDocumento.toUpperCase() === 'DNI') {
+                <button type="button" class="btn-secundario shrink-0" [disabled]="consultandoDni() || !dniConsultable()" (click)="consultarDni()">
+                  @if (consultandoDni()) { Consultando… } @else { Consultar DNI }
+                </button>
+              }
+            </div>
+            @if (errorDni()) { <p class="text-xs text-peligro" role="alert">{{ errorDni() }}</p> }
+            @if (fuenteDni()) { <p class="text-xs text-exito">Datos completados desde {{ fuenteDni() === 'BASE_DATOS' ? 'un reclamo anterior' : 'Factiliza' }}. Puedes corregirlos antes de enviar.</p> }
           </div>
-          <input class="campo" name="domicilio" [(ngModel)]="domicilio" maxlength="255" placeholder="Domicilio" autocomplete="street-address" required>
-          <input class="campo" type="tel" filtroCaracteres="telefono" name="telefono" [(ngModel)]="telefono" maxlength="12" inputmode="tel" placeholder="Teléfono (opcional)" autocomplete="tel">
+          <input class="campo" name="domicilio" [(ngModel)]="domicilio" maxlength="160" placeholder="Domicilio" autocomplete="street-address" required>
+          <input class="campo" type="tel" filtroCaracteres="telefono" name="telefono" [(ngModel)]="telefono" maxlength="15" inputmode="tel" placeholder="Teléfono (opcional)" autocomplete="tel">
           <input class="campo" type="email" name="correo" [(ngModel)]="correo" maxlength="120" placeholder="Correo electrónico" autocomplete="email" required>
           <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" name="menorEdad" [(ngModel)]="menorEdad">
             Soy menor de edad
           </label>
-          <textarea class="campo min-h-20" name="bienServicio" [(ngModel)]="bienServicio" maxlength="500" placeholder="Bien o servicio relacionado (opcional)"></textarea>
+          <textarea class="campo min-h-20" name="bienServicio" [(ngModel)]="bienServicio" maxlength="30" placeholder="Bien o servicio relacionado (opcional)"></textarea>
           <input class="campo" type="number" min="0" step="0.01" name="montoReclamado" [(ngModel)]="montoReclamado" placeholder="Monto reclamado en soles (opcional)">
-          <textarea class="campo min-h-24" name="detalle" [(ngModel)]="detalle" maxlength="5000" placeholder="Describe lo ocurrido" required></textarea>
+          <input class="campo" type="number" name="idPedido" [(ngModel)]="idPedido" min="1" step="1" placeholder="Número de pedido (opcional)">
+          <textarea class="campo min-h-24" name="detalle" [(ngModel)]="detalle" maxlength="2000" placeholder="Describe lo ocurrido" required></textarea>
           <textarea class="campo min-h-20" name="pedidoConsumidor" [(ngModel)]="pedidoConsumidor" maxlength="2000" placeholder="¿Qué solución solicitas?" required></textarea>
           @if (error()) {
             <p class="text-sm text-peligro" role="alert">{{ error() }}</p>
           }
-          <button class="btn-primario w-full" [disabled]="enviando()">Registrar</button>
+          <button class="btn-primario w-full" [disabled]="enviando() || consultandoDni()">Registrar</button>
           @if (codigo()) {
             <p class="rounded-lg bg-exito-suave p-3 text-sm">Código de seguimiento: <strong>{{ codigo() }}</strong></p>
           }
@@ -121,6 +135,7 @@ export class ReclamosPage {
   protected menorEdad = false;
   protected bienServicio = '';
   protected montoReclamado: number | null = null;
+  protected idPedido: number | null = null;
   protected detalle = '';
   protected pedidoConsumidor = '';
   protected codigoConsulta = '';
@@ -129,6 +144,48 @@ export class ReclamosPage {
   protected readonly error = signal('');
   protected readonly errorConsulta = signal('');
   protected readonly enviando = signal(false);
+  protected readonly consultandoDni = signal(false);
+  protected readonly fuenteDni = signal<ConsultaDniResponse['fuente'] | null>(null);
+  protected readonly errorDni = signal('');
+
+  protected dniConsultable(): boolean {
+    return /^[0-9]{8}$/.test(this.numeroDocumento.trim());
+  }
+
+  protected cambioNumeroDocumento(valor: string): void {
+    if (valor !== this.numeroDocumento) {
+      if (this.fuenteDni()) {
+        this.nombres = '';
+        this.apellidos = '';
+      }
+      this.numeroDocumento = valor;
+      this.fuenteDni.set(null);
+      this.errorDni.set('');
+    }
+  }
+
+  protected consultarDni(): void {
+    const dni = this.numeroDocumento.trim();
+    if (!/^[0-9]{8}$/.test(dni)) {
+      this.errorDni.set('Ingresa un DNI de exactamente 8 dígitos.');
+      return;
+    }
+    this.errorDni.set('');
+    this.consultandoDni.set(true);
+    this.api.consultarDni(dni).subscribe({
+      next: (datos) => {
+        this.numeroDocumento = datos.numeroDocumento;
+        this.nombres = datos.nombres;
+        this.apellidos = datos.apellidos;
+        this.fuenteDni.set(datos.fuente);
+        this.consultandoDni.set(false);
+      },
+      error: (e: unknown) => {
+        this.errorDni.set(mensajeError(e, 'No se pudieron consultar los datos del DNI. Puedes completar nombres y apellidos manualmente.'));
+        this.consultandoDni.set(false);
+      },
+    });
+  }
 
   protected enviar(): void {
     if (this.montoReclamado !== null && (!Number.isFinite(this.montoReclamado) || this.montoReclamado < 0)) {
@@ -150,6 +207,7 @@ export class ReclamosPage {
       telefono: this.telefono,
       bienServicio: this.bienServicio,
       montoReclamado: this.montoReclamado,
+      idPedido: this.idPedido,
     });
     const camposObligatorios = [
       dto.nombres,
@@ -186,6 +244,10 @@ export class ReclamosPage {
     }
     if (dto.telefono && !PATRON_TELEFONO.test(dto.telefono)) {
       this.error.set('Ingresa 9 dígitos o +51 seguido de 9 dígitos.');
+      return;
+    }
+    if (dto.idPedido !== undefined && dto.idPedido !== null && (!Number.isInteger(dto.idPedido) || dto.idPedido < 1)) {
+      this.error.set('El número de pedido debe ser un entero positivo.');
       return;
     }
 
