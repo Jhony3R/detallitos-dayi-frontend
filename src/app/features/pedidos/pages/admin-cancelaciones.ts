@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { ToastService } from '../../../core/ui/toast.service';
 import { SolesPipe } from '../../../shared/pipes/soles.pipe';
-import { Pago } from '../../pagos/data/pagos.models';
+import { estadoRevisionPago, Pago } from '../../pagos/data/pagos.models';
 import { PagosService } from '../../pagos/data/pagos.service';
 import { CancelacionPedido, Pedido } from '../data/pedidos.models';
 import { PedidosService } from '../data/pedidos.service';
@@ -120,7 +120,9 @@ export class AdminCancelaciones implements OnInit {
         const pedidosPorId = new Map(pedidos.map((pedido) => [pedido.idPedido, pedido]));
         const pagosPorPedido = new Map<number, number>();
         for (const pago of pagos) {
-          pagosPorPedido.set(pago.idPedido, (pagosPorPedido.get(pago.idPedido) ?? 0) + pago.monto);
+          if (estadoRevisionPago(pago) === 'APROBADO') {
+            pagosPorPedido.set(pago.idPedido, (pagosPorPedido.get(pago.idPedido) ?? 0) + pago.monto);
+          }
         }
 
         this.cancelaciones.set(

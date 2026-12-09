@@ -19,7 +19,7 @@ import { Entrega, Repartidor } from '../../../entregas/data/entregas.models';
 import { EntregasService } from '../../../entregas/data/entregas.service';
 import { Movimiento } from '../../../inventario/data/inventario.models';
 import { InventarioService } from '../../../inventario/data/inventario.service';
-import { MedioPago, Pago, TipoPago } from '../../../pagos/data/pagos.models';
+import { EstadoRevisionPago, estadoRevisionPago, MedioPago, Pago, RevisionPagoRequest, TipoPago } from '../../../pagos/data/pagos.models';
 import { PagosService } from '../../../pagos/data/pagos.service';
 import { CambiarEstadoPedido } from '../../components/cambiar-estado-pedido';
 import { DetallePedido, EstadoPedido, HistorialEstado, Pedido } from '../../data/pedidos.models';
@@ -61,6 +61,9 @@ export class AdminPedidoDetalle implements OnInit {
   protected readonly pedido = signal<Pedido | null>(null);
   protected readonly historial = signal<HistorialEstado[]>([]);
   protected readonly pagos = signal<Pago[]>([]);
+  protected readonly pagoObservando = signal<number | null>(null);
+  protected readonly observacionRevision = signal('');
+  protected readonly revisandoPago = signal<number | null>(null);
   protected readonly entrega = signal<Entrega | null>(null);
   protected readonly movimientos = signal<Movimiento[]>([]);
   protected readonly paginaMovimientos = signal(0);
@@ -80,14 +83,22 @@ export class AdminPedidoDetalle implements OnInit {
   protected motivoCancelacion = '';
   protected cancelandoPedido = signal(false);
 
-  protected readonly tieneAdelanto = computed(() => this.pagos().some((p) => p.tipoPago === 'ADELANTO'));
-  protected readonly pagado = computed(() => this.pagos().reduce((s, p) => s + p.monto, 0));
+  protected readonly tieneAdelanto = computed(() =>
+    this.pagos().some((p) => p.tipoPago === 'ADELANTO' && estadoRevisionPago(p) === 'APROBADO'),
+  );
+  protected readonly pagado = computed(() =>
+    this.pagos().filter((p) => estadoRevisionPago(p) === 'APROBADO').reduce((s, p) => s + p.monto, 0),
+  );
+  protected readonly hayPagoSinAprobar = computed(() => this.pagos().some((p) => estadoRevisionPago(p) !== 'APROBADO'));
   protected readonly cerrado = computed(() => ['ENTREGADO', 'CANCELADO'].includes(this.pedido()?.estado.nombre ?? ''));
   protected readonly direccionesActivas = computed(() => (this.cliente()?.direcciones ?? []).filter((d) => d.activo));
   protected readonly nombreMedio = computed(() => {
     const mapa = new Map(this.medios().map((m) => [m.idMedioPago, m.nombre]));
     return (id: number) => mapa.get(id) ?? `#${id}`;
   });
+  protected revisionDe(pago: Pago): EstadoRevisionPago {
+    return estadoRevisionPago(pago);
+  }
 
   protected readonly formPago = this.fb.nonNullable.group({
     tipoPago: ['ADELANTO' as TipoPago, Validators.required],
@@ -175,6 +186,10 @@ export class AdminPedidoDetalle implements OnInit {
   protected registrarPago(): void {
     const p = this.pedido();
     const v = this.formPago.getRawValue();
+    if (this.hayPagoSinAprobar()) {
+      this.toast.info('Resuelve primero los pagos pendientes u observados antes de registrar otro pago.');
+      return;
+    }
     if (!p || this.formPago.invalid || !v.idMedioPago) {
       this.formPago.markAllAsTouched();
       this.toast.info('Completa el medio de pago y el monto.');
@@ -208,6 +223,46 @@ export class AdminPedidoDetalle implements OnInit {
           this.toast.error(e, 'No se pudo registrar el pago');
         },
       });
+  }
+
+  protected aprobarPago(pago: Pago): void {
+    this.revisarPago(pago, { estadoRevision: 'APROBADO' });
+  }
+
+  protected iniciarObservacion(pago: Pago): void {
+    this.pagoObservando.set(pago.idPago);
+    this.observacionRevision.set('');
+  }
+
+  protected cancelarObservacion(): void {
+    this.pagoObservando.set(null);
+    this.observacionRevision.set('');
+  }
+
+  protected confirmarObservacion(pago: Pago): void {
+    const observacion = this.observacionRevision().trim();
+    if (!observacion) {
+      this.toast.info('Escribe una explicación para solicitar la corrección.');
+      return;
+    }
+    this.revisarPago(pago, { estadoRevision: 'OBSERVADO', observacion });
+  }
+
+  private revisarPago(pago: Pago, dto: RevisionPagoRequest): void {
+    this.revisandoPago.set(pago.idPago);
+    this.pagosApi.revisar(pago.idPago, dto).subscribe({
+      next: (actualizado) => {
+        this.revisandoPago.set(null);
+        this.pagos.update((lista) => lista.map((item) => item.idPago === actualizado.idPago ? actualizado : item));
+        this.cancelarObservacion();
+        this.toast.exito(dto.estadoRevision === 'APROBADO' ? 'Pago aprobado.' : 'Se solicitó la corrección del pago.');
+        this.cargar();
+      },
+      error: (e) => {
+        this.revisandoPago.set(null);
+        this.toast.error(e, 'No se pudo revisar el pago');
+      },
+    });
   }
 
   protected programarEntrega(): void {

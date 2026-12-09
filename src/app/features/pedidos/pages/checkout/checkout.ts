@@ -12,7 +12,7 @@ import { Modal } from '../../../../shared/ui/modal';
 import { CatalogoService } from '../../../catalogo-productos/data/catalogo.service';
 import { maximoPedidoProducto } from '../../../catalogo-productos/data/catalogo.models';
 import { Cliente, Direccion } from '../../../clientes/data/clientes.models';
-import { MedioPago } from '../../../pagos/data/pagos.models';
+import { estadoRevisionPago, MedioPago } from '../../../pagos/data/pagos.models';
 import { CarritoService, subtotalItem } from '../../data/carrito.service';
 import { CuentaClienteService } from '../../data/cuenta-cliente.service';
 import { Pedido } from '../../data/pedidos.models';
@@ -278,7 +278,7 @@ export class Checkout implements OnInit {
       if (archivoComprobante) {
         comprobanteRuta = (await firstValueFrom(this.cuenta.subirComprobante(archivoComprobante))).ruta;
       }
-      await firstValueFrom(
+      const pago = await firstValueFrom(
         this.cuenta.registrarPago(pedido.idPedido, {
           idMedioPago: medio.idMedioPago,
           tipoPago: 'ADELANTO',
@@ -291,7 +291,11 @@ export class Checkout implements OnInit {
       );
 
       this.carrito.vaciar();
-      this.toast.exito(`¡Listo! Tu pedido ${pedido.codigoPedido} fue registrado.`);
+      this.toast.exito(
+        estadoRevisionPago(pago) === 'PENDIENTE_REVISION'
+          ? `Tu pedido ${pedido.codigoPedido} fue registrado. El adelanto está pendiente de revisión y aún no se descontará del saldo.`
+          : `¡Listo! Tu pedido ${pedido.codigoPedido} fue registrado.`,
+      );
       void this.router.navigate(['/mis-pedidos', pedido.idPedido]);
     } catch (e) {
       this.procesando.set(false);

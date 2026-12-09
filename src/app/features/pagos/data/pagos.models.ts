@@ -1,4 +1,5 @@
 export type TipoPago = 'ADELANTO' | 'SALDO';
+export type EstadoRevisionPago = 'PENDIENTE_REVISION' | 'APROBADO' | 'OBSERVADO';
 
 export interface MedioPago {
   idMedioPago: number;
@@ -24,7 +25,19 @@ export interface Pago {
   numeroOperacion: string | null;
   comprobanteRuta: string | null;
   observaciones: string | null;
+  estadoRevision?: EstadoRevisionPago | null;
+  observacionRevision?: string | null;
+  fechaRevision?: string | null;
+  idUsuarioRevisor?: number | null;
 }
+
+export function estadoRevisionPago(pago: Pick<Pago, 'estadoRevision'>): EstadoRevisionPago {
+  return pago.estadoRevision ?? 'APROBADO';
+}
+
+export type RevisionPagoRequest =
+  | { estadoRevision: 'APROBADO' }
+  | { estadoRevision: 'OBSERVADO'; observacion: string };
 
 export interface PagoRequest {
   idPedido: number;

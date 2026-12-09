@@ -58,16 +58,26 @@ solo hay que cambiarlos:
 | POST | `/api/mi-cuenta/pedidos` | `{ observaciones, detalles }` (como `PedidoRequestDTO` sin `idCliente`) | `PedidoResponseDTO` | `PedidoService.registrar` con el cliente del token |
 | GET | `/api/mi-cuenta/pedidos/{id}` | — | `PedidoResponseDTO` | `obtener` + verificación de dueño |
 | GET | `/api/mi-cuenta/pedidos/{id}/historial` | — | `HistorialEstadoPedidoResponseDTO[]` | HistorialService |
-| GET | `/api/mi-cuenta/pedidos/{id}/pagos` | — | `PagoResponseDTO[]` | `listarPorPedido` |
-| POST | `/api/mi-cuenta/pedidos/{id}/pagos` | `{ idMedioPago, tipoPago, monto, numeroOperacion, comprobanteRuta, observaciones }` | `PagoResponseDTO` | `PagoService.registrar` (fechaPago = ahora en el servidor) |
+| GET | `/api/mi-cuenta/pedidos/{id}/pagos` | — | `PagoResponseDTO[]` con estado de revisión y observación | `listarPorPedido` |
+| POST | `/api/mi-cuenta/pedidos/{id}/pagos` | `{ idMedioPago, tipoPago, monto, numeroOperacion, comprobanteRuta, observaciones }` | `PagoResponseDTO` en `PENDIENTE_REVISION` | `PagoService.registrar` (fechaPago = ahora en el servidor) |
+| PUT | `/api/mi-cuenta/pedidos/{id}/pagos/{idPago}/comprobante` | `{ comprobanteRuta }` | `PagoResponseDTO` actualizado a `PENDIENTE_REVISION` | Reemplazar el comprobante de un pago observado propio |
 | GET | `/api/mi-cuenta/pedidos/{id}/entrega` | — | `EntregaResponseDTO` (404 si no hay) | `obtenerPorPedido` |
 | POST | `/api/mi-cuenta/pedidos/{id}/entrega` | `{ idDireccionCliente, fechaEntrega, horaAproximada, observaciones }` | `EntregaResponseDTO` | `EntregaService.registrar` sin repartidor |
 | POST | `/api/mi-cuenta/comprobantes` | multipart `archivo` (JPG/PNG ≤ 5 MB) | `{ "ruta": "/uploads/comprobantes/…" }` | `ArchivoStorageService.guardar(archivo, "comprobantes")` |
 | POST | `/api/mi-cuenta/pedidos/{id}/detalle/{idDetalle}/imagen-referencia` | multipart `archivo` | `ImagenReferenciaResponseDTO` | ImagenReferenciaService |
 
 El checkout llama, en este orden: crear pedido → subir imágenes de referencia → programar entrega →
-subir comprobante → registrar adelanto. Usa el `montoAdelanto` que devuelve el backend, no uno calculado
-en el navegador. Si falla un paso después de crear el pedido, el cliente lo completa desde "Mis pedidos".
+subir comprobante → registrar adelanto. Los pagos del cliente quedan pendientes de revisión y no se
+descuentan del saldo hasta su aprobación. Un pago observado muestra la explicación y permite subir un
+nuevo archivo a `/api/mi-cuenta/comprobantes` y enviar su ruta al endpoint PUT anterior. Usa el
+`montoAdelanto` que devuelve el backend, no uno calculado en el navegador. Si falla un paso después de
+crear el pedido, el cliente lo completa desde "Mis pedidos".
+
+La revisión administrativa usa `PATCH /api/pago/{idPago}/revision` con
+`{ "estadoRevision": "APROBADO" }` o `{ "estadoRevision": "OBSERVADO", "observacion": "…" }`.
+La respuesta del pago incluye `estadoRevision`, `observacionRevision`, `fechaRevision` e
+`idUsuarioRevisor`. Solo pagos aprobados cuentan para el saldo y el cálculo de reembolsos; los
+pagos antiguos y los registrados directamente por administración se consideran aprobados.
 
 La seccion `/mi-cuenta` del frontend utiliza tambien `PUT /api/auth/password` para cambiar la contrasena y lista pedidos con `GET /api/mi-cuenta/pedidos`. Los endpoints de edicion de perfil y direcciones deben quedar protegidos con `hasRole("CLIENTE")` y resolver al propietario desde el token; nunca aceptar un id de cliente en el cuerpo.
 

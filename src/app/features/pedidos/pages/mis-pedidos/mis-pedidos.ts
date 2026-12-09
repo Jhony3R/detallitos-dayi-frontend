@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
 import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { HORAS_ENTREGA, horaCorta, horaParaApi, hoyIso, sumarDias } from '../../../../core/util/fechas';
@@ -13,7 +13,7 @@ import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Modal } from '../../../../shared/ui/modal';
 import { Cliente } from '../../../clientes/data/clientes.models';
 import { Entrega } from '../../../entregas/data/entregas.models';
-import { MedioPago, Pago } from '../../../pagos/data/pagos.models';
+import { EstadoRevisionPago, estadoRevisionPago, MedioPago, Pago } from '../../../pagos/data/pagos.models';
 import { CuentaClienteService } from '../../data/cuenta-cliente.service';
 import { CancelacionPedido, FLUJO_PEDIDO, HistorialEstado, Pedido } from '../../data/pedidos.models';
 
@@ -63,6 +63,8 @@ export class MisPedidos {
   protected readonly historial = signal<HistorialEstado[]>([]);
   protected readonly pagos = signal<Pago[]>([]);
   protected readonly comprobanteAbierto = signal<string | null>(null);
+  protected readonly comprobanteReemplazo = signal<{ idPago: number; archivo: File } | null>(null);
+  protected readonly subiendoComprobante = signal<number | null>(null);
   protected readonly entrega = signal<Entrega | null>(null);
   protected readonly cancelacion = signal<CancelacionPedido | null>(null);
   protected motivoCancelacion = '';
@@ -99,11 +101,17 @@ export class MisPedidos {
     () => this.pedidos().filter((p) => p.estado.nombre !== 'ENTREGADO' && p.estado.nombre !== 'CANCELADO').length,
   );
 
-  protected readonly tieneAdelanto = computed(() => this.pagos().some((p) => p.tipoPago === 'ADELANTO'));
-  protected readonly totalPagado = computed(() => this.pagos().reduce((s, p) => s + p.monto, 0));
+  protected readonly adelantoRegistrado = computed(() => this.pagos().some((p) => p.tipoPago === 'ADELANTO'));
+  protected readonly totalPagado = computed(() =>
+    this.pagos().filter((p) => estadoRevisionPago(p) === 'APROBADO').reduce((s, p) => s + p.monto, 0),
+  );
+  protected readonly hayPagoSinAprobar = computed(() => this.pagos().some((p) => estadoRevisionPago(p) !== 'APROBADO'));
 
   protected medioElegido(): MedioPago | undefined {
     return this.medios().find((m) => m.idMedioPago === this.idMedio);
+  }
+  protected revisionDe(pago: Pago): EstadoRevisionPago {
+    return estadoRevisionPago(pago);
   }
   protected esMedioQr(nombre: string): boolean {
     const n = nombre.toUpperCase();
@@ -230,9 +238,13 @@ export class MisPedidos {
         observaciones: null,
       })
       .subscribe({
-        next: () => {
+        next: (pago) => {
           this.enviando.set(false);
-          this.toast.exito('Adelanto registrado.');
+          this.toast.exito(
+            estadoRevisionPago(pago) === 'PENDIENTE_REVISION'
+              ? 'Adelanto enviado. Quedará pendiente de revisión antes de aplicarse al saldo.'
+              : 'Adelanto registrado.',
+          );
           this.cargarDetalle(p.idPedido);
         },
         error: (e) => {
@@ -240,6 +252,44 @@ export class MisPedidos {
           this.toast.error(e, 'No se pudo registrar el adelanto');
         },
       });
+  }
+
+  protected seleccionarComprobanteReemplazo(idPago: number, evento: Event): void {
+    const entrada = evento.target as HTMLInputElement;
+    const archivo = entrada.files?.[0] ?? null;
+    entrada.value = '';
+    if (!archivo) return;
+    if (!['image/jpeg', 'image/png'].includes(archivo.type) || archivo.size > 5 * 1024 * 1024) {
+      this.toast.error('El comprobante debe ser JPG o PNG y pesar como máximo 5 MB.');
+      return;
+    }
+    this.comprobanteReemplazo.set({ idPago, archivo });
+  }
+
+  protected reenviarComprobante(pago: Pago): void {
+    const pedido = this.detalle();
+    const seleccionado = this.comprobanteReemplazo();
+    if (!pedido || estadoRevisionPago(pago) !== 'OBSERVADO' || seleccionado?.idPago !== pago.idPago) {
+      this.toast.info('Selecciona un nuevo comprobante para el pago observado.');
+      return;
+    }
+
+    this.subiendoComprobante.set(pago.idPago);
+    this.cuenta.subirComprobante(seleccionado.archivo).pipe(
+      switchMap(({ ruta }) => this.cuenta.actualizarComprobantePago(pedido.idPedido, pago.idPago, ruta)),
+    ).subscribe({
+      next: (actualizado) => {
+        this.subiendoComprobante.set(null);
+        this.comprobanteReemplazo.set(null);
+        this.pagos.update((lista) => lista.map((item) => item.idPago === actualizado.idPago ? actualizado : item));
+        this.toast.exito('Nuevo comprobante enviado. El pago quedó pendiente de revisión.');
+        this.cargarDetalle(pedido.idPedido);
+      },
+      error: (e) => {
+        this.subiendoComprobante.set(null);
+        this.toast.error(e, 'No se pudo reenviar el comprobante');
+      },
+    });
   }
 
   protected programarEntrega(): void {

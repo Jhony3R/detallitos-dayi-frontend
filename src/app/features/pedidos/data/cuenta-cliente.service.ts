@@ -82,6 +82,10 @@ export class CuentaClienteService {
     return this.http.post<Pago>(`${this.base}/pedidos/${idPedido}/pagos`, dto);
   }
 
+  actualizarComprobantePago(idPedido: number, idPago: number, comprobanteRuta: string): Observable<Pago> {
+    return this.http.put<Pago>(`${this.base}/pedidos/${idPedido}/pagos/${idPago}/comprobante`, { comprobanteRuta });
+  }
+
   entrega(idPedido: number): Observable<Entrega> {
     return this.http.get<Entrega>(`${this.base}/pedidos/${idPedido}/entrega`);
   }

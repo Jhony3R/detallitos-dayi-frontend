@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { MedioPago, MedioPagoRequest, Pago, PagoRequest } from './pagos.models';
+import { MedioPago, MedioPagoRequest, Pago, PagoRequest, RevisionPagoRequest } from './pagos.models';
 
 /** Pagos y medios de pago (requiere rol ADMIN). */
 @Injectable({ providedIn: 'root' })
@@ -18,6 +18,10 @@ export class PagosService {
 
   registrar(dto: PagoRequest): Observable<Pago> {
     return this.http.post<Pago>('/api/pago', dto);
+  }
+
+  revisar(idPago: number, dto: RevisionPagoRequest): Observable<Pago> {
+    return this.http.patch<Pago>(`/api/pago/${idPago}/revision`, dto);
   }
 
   medios(soloActivos = false): Observable<MedioPago[]> {

@@ -124,20 +124,61 @@
                   <dl class="mt-4 space-y-2 text-sm">
                     <div class="flex justify-between"><dt>Total del pedido</dt><dd class="font-semibold">{{ p.total | soles }}</dd></div>
                     @for (pg of pagos(); track pg.idPago) {
-                      <div class="flex justify-between text-exito">
-                        <dt>{{ pg.tipoPago === 'ADELANTO' ? 'Adelanto' : 'Pago de saldo' }} · {{ pg.fechaPago | date: 'dd/MM/yyyy' }}
-                          @if (pg.numeroOperacion) { <span class="text-tenue">(op. {{ pg.numeroOperacion }})</span> }
-                          @if (pg.comprobanteRuta) {
-                            <button type="button" class="btn-texto text-xs" (click)="comprobanteAbierto.set(pg.comprobanteRuta)"><span class="material-symbols-outlined text-base!">image</span> Ver comprobante enviado</button>
-                          }
-                        </dt>
-                        <dd>− {{ pg.monto | soles }}</dd>
+                      <div class="space-y-2 rounded-lg border border-borde-suave p-3">
+                        <div class="flex justify-between gap-3">
+                          <dt>
+                            <span class="flex flex-wrap items-center gap-2">
+                              {{ pg.tipoPago === 'ADELANTO' ? 'Adelanto' : 'Pago de saldo' }} · {{ pg.fechaPago | date: 'dd/MM/yyyy' }}
+                              @switch (revisionDe(pg)) {
+                                @case ('APROBADO') { <span class="insignia bg-exito-suave text-exito">Aprobado</span> }
+                                @case ('PENDIENTE_REVISION') { <span class="insignia bg-aviso-suave text-aviso">Pendiente de revisión</span> }
+                                @case ('OBSERVADO') { <span class="insignia bg-peligro-suave text-peligro">Requiere corrección</span> }
+                              }
+                            </span>
+                            @if (pg.numeroOperacion) { <span class="block text-xs text-tenue">Op. {{ pg.numeroOperacion }}</span> }
+                            @if (pg.comprobanteRuta) {
+                              <button type="button" class="btn-texto text-xs" (click)="comprobanteAbierto.set(pg.comprobanteRuta)"><span class="material-symbols-outlined text-base!">image</span> Ver comprobante enviado</button>
+                            }
+                          </dt>
+                          <dd class="shrink-0 text-right">
+                            @if (revisionDe(pg) === 'APROBADO') {
+                              <span class="text-exito">− {{ pg.monto | soles }}</span>
+                            } @else {
+                              <span>{{ pg.monto | soles }}</span>
+                              <span class="block text-xs text-tenue">Aún no aplicado</span>
+                            }
+                          </dd>
+                        </div>
+                        @if (revisionDe(pg) === 'PENDIENTE_REVISION') {
+                          <p class="rounded-lg bg-aviso-suave p-2 text-xs text-aviso">La tienda está revisando este pago. No se descontará del saldo hasta que sea aprobado.</p>
+                        }
+                        @if (revisionDe(pg) === 'OBSERVADO') {
+                          <div class="space-y-2 rounded-lg bg-peligro-suave p-3 text-sm text-peligro">
+                            <p><strong>Corrección solicitada:</strong> {{ pg.observacionRevision || 'La tienda solicitó un nuevo comprobante.' }}</p>
+                            @if (comprobanteReemplazo()?.idPago === pg.idPago) {
+                              <p class="truncate text-xs">{{ comprobanteReemplazo()!.archivo.name }}</p>
+                            }
+                            <div class="flex flex-wrap items-center gap-2">
+                              <label class="btn-secundario btn-sm cursor-pointer">
+                                Elegir nuevo comprobante
+                                <input type="file" accept="image/jpeg,image/png" class="hidden" [disabled]="subiendoComprobante() === pg.idPago" (change)="seleccionarComprobanteReemplazo(pg.idPago, $event)" />
+                              </label>
+                              @if (comprobanteReemplazo()?.idPago === pg.idPago) {
+                                <button type="button" class="btn-primario btn-sm" [disabled]="subiendoComprobante() === pg.idPago" (click)="reenviarComprobante(pg)">
+                                  {{ subiendoComprobante() === pg.idPago ? 'Enviando…' : 'Enviar comprobante corregido' }}
+                                </button>
+                              }
+                            </div>
+                            <p class="text-xs">JPG o PNG, máximo 5 MB. Al enviarlo, el pago volverá a revisión.</p>
+                          </div>
+                        }
                       </div>
                     }
+                    <div class="flex justify-between text-exito"><dt>Pagado aprobado</dt><dd>{{ totalPagado() | soles }}</dd></div>
                     <div class="flex justify-between border-t border-borde-suave pt-2 font-semibold"><dt>Saldo pendiente</dt><dd>{{ p.saldoPendiente | soles }}</dd></div>
                   </dl>
 
-                  @if (!tieneAdelanto() && p.estado.nombre !== 'CANCELADO') {
+                  @if (!adelantoRegistrado() && !hayPagoSinAprobar() && p.estado.nombre !== 'CANCELADO') {
                     <div class="mt-5 rounded-xl border border-aviso/40 bg-aviso-suave p-4">
                       <p class="text-sm font-semibold text-aviso">Falta registrar el adelanto de {{ p.montoAdelanto | soles }}</p>
                       <div class="mt-3 grid gap-3 sm:grid-cols-2">
