@@ -1,0 +1,146 @@
+<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="sobretitulo">Mi espacio</p>
+      <h1 class="mt-1 text-4xl font-semibold">Mi cuenta</h1>
+      <p class="mt-2 text-sm text-tenue">Actualiza tus datos, administra tus direcciones y consulta tus pedidos.</p>
+    </div>
+    <a routerLink="/mis-pedidos" class="btn-secundario"><span class="material-symbols-outlined">receipt_long</span> Ver todos mis pedidos</a>
+  </div>
+
+  <nav class="mt-6 flex flex-wrap gap-2 text-sm">
+    <a href="#datos" class="btn-texto rounded-lg bg-superficie-baja px-3 py-2">Mis datos</a>
+    <a href="#direcciones" class="btn-texto rounded-lg bg-superficie-baja px-3 py-2">Direcciones</a>
+    <a href="#pedidos" class="btn-texto rounded-lg bg-superficie-baja px-3 py-2">Pedidos</a>
+    <a href="#seguridad" class="btn-texto rounded-lg bg-superficie-baja px-3 py-2">Contraseña</a>
+  </nav>
+
+  @if (cargando()) {
+    <app-estado-vacio class="mt-6 block" [cargando]="true" />
+  } @else if (error()) {
+    <div class="tarjeta mt-6 p-6"><app-estado-vacio icono="cloud_off" titulo="No pudimos cargar tu cuenta" [detalle]="error() ?? ''" /></div>
+  } @else {
+    <div class="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,0.8fr)]">
+      <div class="space-y-6">
+        <section id="datos" class="tarjeta scroll-mt-24 p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="sobretitulo">Perfil</p>
+              <h2 class="text-2xl font-semibold">Mis datos personales</h2>
+            </div>
+            <span class="insignia bg-superficie-baja text-tinta-suave">Usuario: {{ auth.usuario()?.username }}</span>
+          </div>
+          <p class="mt-2 text-sm text-tenue">El nombre se divide como una sugerencia. Revísalo y corrige los apellidos antes de guardar.</p>
+          <form [formGroup]="formPerfil" (ngSubmit)="guardarPerfil()" class="mt-5 space-y-4">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label><span class="etiqueta">Nombres *</span><input class="campo" formControlName="nombres" maxlength="120" autocomplete="given-name"></label>
+              <label><span class="etiqueta">Apellido paterno *</span><input class="campo" formControlName="apellidoPaterno" maxlength="120" autocomplete="family-name"></label>
+              <label><span class="etiqueta">Apellido materno</span><input class="campo" formControlName="apellidoMaterno" maxlength="120"></label>
+              <label><span class="etiqueta">Teléfono</span><input class="campo" formControlName="telefono" maxlength="15" inputmode="tel" autocomplete="tel"></label>
+              <label class="sm:col-span-2"><span class="etiqueta">Correo electrónico</span><input class="campo" type="email" formControlName="correo" maxlength="120" autocomplete="email"></label>
+            </div>
+            @if (formPerfil.invalid && formPerfil.touched) { <p class="campo-error">Revisa nombres, apellidos, teléfono y correo.</p> }
+            <button type="submit" class="btn-primario" [disabled]="guardandoPerfil()">
+              @if (guardandoPerfil()) { Guardando… } @else { Guardar mis datos }
+            </button>
+          </form>
+        </section>
+
+        <section id="direcciones" class="tarjeta scroll-mt-24 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><p class="sobretitulo">Entrega</p><h2 class="text-2xl font-semibold">Mis direcciones</h2></div>
+            @if (!nuevaDireccion() && direccionEditando() === null) {
+              <button type="button" class="btn-secundario" (click)="agregarDireccion()"><span class="material-symbols-outlined">add</span> Agregar dirección</button>
+            }
+          </div>
+          <div class="mt-4 space-y-3">
+            @for (d of direcciones(); track d.idDireccionCliente) {
+              <article class="rounded-xl border border-borde-suave p-4">
+                @if (direccionEditando() === d.idDireccionCliente) {
+                  <ng-container *ngTemplateOutlet="editorDireccion"></ng-container>
+                } @else {
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <strong>{{ d.direccion }}</strong>
+                        @if (d.esPrincipal) { <span class="insignia bg-crema text-primario-oscuro">Principal</span> }
+                      </div>
+                      <p class="mt-1 text-sm text-tenue">{{ d.distrito || 'Distrito sin registrar' }}@if (d.referencia) { · {{ d.referencia }} }</p>
+                      @if (d.ubicacionVerificada) { <p class="mt-1 text-xs text-exito">Ubicación verificada</p> }
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" class="btn-texto" (click)="editarDireccion(d)">Editar</button>
+                      <button type="button" class="btn-texto text-peligro!" (click)="eliminarDireccion(d)">Quitar</button>
+                    </div>
+                  </div>
+                }
+              </article>
+            } @empty {
+              <p class="rounded-xl bg-superficie-baja p-4 text-sm text-tenue">Todavía no tienes direcciones guardadas.</p>
+            }
+          </div>
+          @if (nuevaDireccion()) {
+            <div class="mt-3 rounded-xl border border-dashed border-borde p-4"><ng-container *ngTemplateOutlet="editorDireccion"></ng-container></div>
+          }
+          <ng-template #editorDireccion>
+            <form [formGroup]="formDireccion" (ngSubmit)="guardarDireccion()" class="space-y-3">
+              <h3 class="font-semibold">{{ direccionEditando() ? 'Editar dirección' : 'Nueva dirección' }}</h3>
+              <label class="block"><span class="etiqueta">Dirección exacta *</span><input class="campo" formControlName="direccion" (input)="invalidarUbicacion()" maxlength="255" placeholder="Av. / Jr., número, departamento"></label>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label><span class="etiqueta">Distrito *</span><input class="campo" formControlName="distrito" (input)="invalidarUbicacion()" maxlength="80"></label>
+                <label><span class="etiqueta">Referencia</span><input class="campo" formControlName="referencia" maxlength="255" placeholder="Cerca de…"></label>
+              </div>
+              <div>
+                <p class="etiqueta">Marca la ubicación de entrega en el mapa *</p>
+                <app-selector-mapa [latitud]="latitudMapa()" [longitud]="longitudMapa()" (coordenadas)="seleccionarUbicacion($event)" />
+                @if (ubicacionElegida()) { <p class="mt-1 text-xs text-exito">Ubicación seleccionada: {{ latitudMapa() | number: '1.5-5' }}, {{ longitudMapa() | number: '1.5-5' }}</p> }
+                @else { <p class="mt-1 text-xs text-aviso">Haz clic en el mapa. Si cambias la dirección o el distrito, vuelve a elegir el punto.</p> }
+              </div>
+              <label class="flex items-center gap-2 text-sm"><input type="checkbox" formControlName="esPrincipal" class="accent-primario"> Usar como dirección principal</label>
+              @if (formDireccion.invalid && formDireccion.touched) { <p class="campo-error">Completa la dirección y el distrito.</p> }
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" class="btn-primario" [disabled]="guardandoDireccion()">{{ guardandoDireccion() ? 'Guardando…' : 'Guardar dirección' }}</button>
+                <button type="button" class="btn-secundario" (click)="cancelarDireccion()">Cancelar</button>
+              </div>
+            </form>
+          </ng-template>
+        </section>
+
+        <section id="seguridad" class="tarjeta scroll-mt-24 p-6">
+          <p class="sobretitulo">Seguridad</p>
+          <h2 class="text-2xl font-semibold">Cambiar contraseña</h2>
+          <form [formGroup]="formPassword" (ngSubmit)="cambiarPassword()" class="mt-4 grid gap-4 sm:grid-cols-2">
+            <label class="sm:col-span-2"><span class="etiqueta">Contraseña actual *</span><input class="campo" type="password" formControlName="passwordActual" autocomplete="current-password"></label>
+            <label><span class="etiqueta">Nueva contraseña *</span><input class="campo" type="password" formControlName="passwordNueva" maxlength="72" autocomplete="new-password"></label>
+            <label><span class="etiqueta">Repetir nueva contraseña *</span><input class="campo" type="password" formControlName="confirmar" maxlength="72" autocomplete="new-password"></label>
+            @if (formPassword.controls.passwordNueva.touched && formPassword.controls.passwordNueva.invalid) { <p class="campo-error sm:col-span-2">Usa entre 8 y 72 caracteres.</p> }
+            <button type="submit" class="btn-primario sm:col-span-2 sm:w-fit" [disabled]="guardandoPassword()">Actualizar contraseña</button>
+          </form>
+        </section>
+      </div>
+
+      <section id="pedidos" class="tarjeta scroll-mt-24 p-6 xl:sticky xl:top-24">
+        <div class="flex items-center justify-between gap-3">
+          <div><p class="sobretitulo">Historial</p><h2 class="text-2xl font-semibold">Mis pedidos</h2></div>
+          <span class="insignia bg-superficie-baja text-tinta-suave">{{ pedidos().length }}</span>
+        </div>
+        @if (pedidos().length) {
+          <ul class="mt-4 space-y-3">
+            @for (p of pedidos(); track p.idPedido) {
+              <li>
+                <a [routerLink]="['/mis-pedidos', p.idPedido]" class="block rounded-xl border border-borde-suave p-4 transition hover:border-primario">
+                  <div class="flex items-start justify-between gap-2"><strong>#{{ p.codigoPedido }}</strong><app-insignia-estado [estado]="p.estado.nombre" /></div>
+                  <p class="mt-2 truncate text-sm">{{ p.detalles[0]?.nombreProducto || 'Pedido' }}@if (p.detalles.length > 1) { y {{ p.detalles.length - 1 }} más }</p>
+                  <p class="mt-2 flex justify-between text-xs text-tenue"><span>{{ p.fechaPedido | date: 'dd/MM/yyyy' }}</span><strong class="text-tinta">{{ p.total | soles }}</strong></p>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="mt-4 rounded-xl bg-superficie-baja p-4 text-sm text-tenue">Aún no tienes pedidos.</p>
+        }
+        <a routerLink="/mis-pedidos" class="btn-texto mt-4">Ir al seguimiento de pedidos <span class="material-symbols-outlined">arrow_forward</span></a>
+      </section>
+    </div>
+  }
+</div>

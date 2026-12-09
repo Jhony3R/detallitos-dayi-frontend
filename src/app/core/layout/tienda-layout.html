@@ -43,6 +43,7 @@
                   Hola, <strong class="text-tinta">{{ auth.nombreCorto() }}</strong>
                 </p>
                 @if (auth.esCliente()) {
+                  <a routerLink="/mi-cuenta" (click)="menuAbierto.set(false)" class="block rounded-lg px-3 py-2 hover:bg-superficie-baja">Mi cuenta</a>
                   <a routerLink="/mis-pedidos" (click)="menuAbierto.set(false)" class="block rounded-lg px-3 py-2 hover:bg-superficie-baja">Mis pedidos</a>
                 }
                 @if (auth.esAdmin()) {

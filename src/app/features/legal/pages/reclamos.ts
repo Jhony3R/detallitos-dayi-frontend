@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm, NgModel } from '@angular/forms';
 import { mensajeError } from '../../../core/api/api-error';
 import { FiltroCaracteresDirective } from '../../../shared/ui/filtro-caracteres.directive';
 import { PATRON_CORREO, PATRON_NOMBRE_PERSONA, PATRON_TELEFONO } from '../../../shared/validators/validacion-campos';
@@ -54,44 +54,74 @@ export function crearReclamoRequest(datos: DatosFormularioReclamo): ReclamoReque
   selector: 'app-reclamos',
   imports: [FormsModule, FiltroCaracteresDirective],
   template: `
-    <main class="mx-auto max-w-3xl px-4 py-10">
+    <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <h1 class="text-4xl font-semibold">Libro de reclamaciones</h1>
-      <div class="mt-6 grid gap-6 md:grid-cols-2">
-        <form class="tarjeta space-y-3 p-6" (ngSubmit)="enviar()">
+      <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(20rem,0.8fr)]">
+        <form #formularioReclamo="ngForm" class="tarjeta space-y-3 p-6" (ngSubmit)="enviar()">
           <h2 class="text-xl font-semibold">Registrar reclamo o queja</h2>
           <select class="campo" [(ngModel)]="tipo" name="tipo">
             <option value="RECLAMO">Reclamo</option>
             <option value="QUEJA">Queja</option>
           </select>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <input class="campo" filtroCaracteres="nombre" name="nombres" [(ngModel)]="nombres" maxlength="120" placeholder="Nombres" autocomplete="given-name" required>
-            <input class="campo" filtroCaracteres="nombre" name="apellidos" [(ngModel)]="apellidos" maxlength="120" placeholder="Apellidos" autocomplete="family-name" required>
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <input class="campo" filtroCaracteres="nombre" name="tipoDocumento" [(ngModel)]="tipoDocumento" maxlength="12" placeholder="Tipo de documento (DNI)" required>
-            <div class="flex gap-2">
-              <input class="campo min-w-0 flex-1" filtroCaracteres="documento" name="numeroDocumento" [ngModel]="numeroDocumento" (ngModelChange)="cambioNumeroDocumento($event)" [disabled]="consultandoDni()" maxlength="20" placeholder="Número de documento" required>
-              @if (tipoDocumento.toUpperCase() === 'DNI') {
-                <button type="button" class="btn-secundario shrink-0" [disabled]="consultandoDni() || !dniConsultable()" (click)="consultarDni()">
-                  @if (consultandoDni()) { Consultando… } @else { Consultar DNI }
-                </button>
-              }
+          <div class="grid items-start gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <div>
+              <input class="campo bg-superficie-baja" value="DNI" aria-label="Tipo de documento: DNI" disabled>
             </div>
-            @if (errorDni()) { <p class="text-xs text-peligro" role="alert">{{ errorDni() }}</p> }
-            @if (fuenteDni()) { <p class="text-xs text-exito">Datos completados desde {{ fuenteDni() === 'BASE_DATOS' ? 'un reclamo anterior' : 'Factiliza' }}. Puedes corregirlos antes de enviar.</p> }
+            <div>
+              <div class="flex items-center gap-2">
+                <input #numeroDocumentoControl="ngModel" class="campo min-w-0 flex-1" name="numeroDocumento" [ngModel]="numeroDocumento" (ngModelChange)="cambioNumeroDocumento($event)" [disabled]="consultandoDni() || !!fuenteDni()" [attr.maxlength]="tipoDocumento.toUpperCase() === 'DNI' ? 8 : 20" [attr.inputmode]="tipoDocumento.toUpperCase() === 'DNI' ? 'numeric' : 'text'" [pattern]="tipoDocumento.toUpperCase() === 'DNI' ? '[0-9]{8}' : '[A-Za-z0-9-]{5,20}'" placeholder="N&uacute;mero de documento" required>
+                <button type="button" class="btn-secundario !h-12 !w-12 !shrink-0 !p-0" [disabled]="consultandoDni() || (!fuenteDni() && !dniConsultable())" (click)="accionDni()" [attr.aria-label]="fuenteDni() ? 'Cambiar DNI' : 'Consultar DNI'" [title]="fuenteDni() ? 'Cambiar DNI' : 'Consultar DNI'">
+                  <span class="material-symbols-outlined">{{ consultandoDni() ? 'progress_activity' : fuenteDni() ? 'edit' : 'person_search' }}</span>
+                </button>
+              </div>
+              @if (campoConError(numeroDocumentoControl, formularioReclamo)) { <p class="campo-error">El DNI debe tener exactamente 8 d&iacute;gitos.</p> }
+              @if (errorDni()) { <p class="campo-error" role="alert">{{ errorDni() }}</p> }
+              @if (fuenteDni()) { <p class="text-xs text-exito">Datos completados desde {{ fuenteDni() === 'BASE_DATOS' ? 'un reclamo anterior' : 'Factiliza' }}. El DNI qued&oacute; bloqueado; pulsa editar para cambiarlo.</p> }
+            </div>
           </div>
-          <input class="campo" name="domicilio" [(ngModel)]="domicilio" maxlength="160" placeholder="Domicilio" autocomplete="street-address" required>
-          <input class="campo" type="tel" filtroCaracteres="telefono" name="telefono" [(ngModel)]="telefono" maxlength="15" inputmode="tel" placeholder="Teléfono (opcional)" autocomplete="tel">
-          <input class="campo" type="email" name="correo" [(ngModel)]="correo" maxlength="120" placeholder="Correo electrónico" autocomplete="email" required>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <input #nombresControl="ngModel" class="campo" filtroCaracteres="nombre" name="nombres" [(ngModel)]="nombres" maxlength="120" placeholder="Nombres" autocomplete="given-name" required>
+              @if (campoPersonaConError(nombresControl, nombres, formularioReclamo)) { <p class="campo-error">Ingresa nombres validos (max. 120 caracteres).</p> }
+            </div>
+            <div>
+              <input #apellidosControl="ngModel" class="campo" filtroCaracteres="nombre" name="apellidos" [(ngModel)]="apellidos" maxlength="120" placeholder="Apellidos" autocomplete="family-name" required>
+              @if (campoPersonaConError(apellidosControl, apellidos, formularioReclamo)) { <p class="campo-error">Ingresa apellidos validos (max. 120 caracteres).</p> }
+            </div>
+          </div>
+          <div>
+            <input #domicilioControl="ngModel" class="campo" name="domicilio" [(ngModel)]="domicilio" maxlength="160" placeholder="Domicilio" autocomplete="street-address" required>
+            @if (campoConError(domicilioControl, formularioReclamo)) { <p class="campo-error">Ingresa tu domicilio (m&aacute;x. 160 caracteres).</p> }
+          </div>
+          <div>
+            <input #telefonoControl="ngModel" class="campo" type="tel" filtroCaracteres="telefono" name="telefono" [(ngModel)]="telefono" maxlength="15" pattern="(\\+?51)?9[0-9]{8}" inputmode="tel" placeholder="Tel&eacute;fono (opcional)" autocomplete="tel">
+            @if (campoConError(telefonoControl, formularioReclamo)) { <p class="campo-error">Usa 9 d&iacute;gitos o +51 seguido de 9 d&iacute;gitos.</p> }
+          </div>
+          <div>
+            <input #correoControl="ngModel" class="campo" type="email" name="correo" [(ngModel)]="correo" maxlength="120" placeholder="Correo electr&oacute;nico" autocomplete="email" required>
+            @if (campoConError(correoControl, formularioReclamo)) { <p class="campo-error">Ingresa un correo v&aacute;lido (m&aacute;x. 120 caracteres).</p> }
+          </div>
           <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" name="menorEdad" [(ngModel)]="menorEdad">
             Soy menor de edad
           </label>
           <textarea class="campo min-h-20" name="bienServicio" [(ngModel)]="bienServicio" maxlength="30" placeholder="Bien o servicio relacionado (opcional)"></textarea>
-          <input class="campo" type="number" min="0" step="0.01" name="montoReclamado" [(ngModel)]="montoReclamado" placeholder="Monto reclamado en soles (opcional)">
-          <input class="campo" type="number" name="idPedido" [(ngModel)]="idPedido" min="1" step="1" placeholder="Número de pedido (opcional)">
-          <textarea class="campo min-h-24" name="detalle" [(ngModel)]="detalle" maxlength="2000" placeholder="Describe lo ocurrido" required></textarea>
-          <textarea class="campo min-h-20" name="pedidoConsumidor" [(ngModel)]="pedidoConsumidor" maxlength="2000" placeholder="¿Qué solución solicitas?" required></textarea>
+          <div>
+            <input #montoControl="ngModel" class="campo" type="number" min="0" step="0.01" name="montoReclamado" [(ngModel)]="montoReclamado" placeholder="Monto reclamado en soles (opcional)">
+            @if (campoConError(montoControl, formularioReclamo)) { <p class="campo-error">El monto debe ser igual o mayor que S/ 0.00.</p> }
+          </div>
+          <div>
+            <input #idPedidoControl="ngModel" class="campo" type="number" name="idPedido" [(ngModel)]="idPedido" min="1" step="1" placeholder="N&uacute;mero de pedido (opcional)">
+            @if (campoConError(idPedidoControl, formularioReclamo)) { <p class="campo-error">El n&uacute;mero de pedido debe ser un entero positivo.</p> }
+          </div>
+          <div>
+            <textarea #detalleControl="ngModel" class="campo min-h-24" name="detalle" [(ngModel)]="detalle" maxlength="2000" placeholder="Describe lo ocurrido" required></textarea>
+            @if (campoConError(detalleControl, formularioReclamo)) { <p class="campo-error">Describe lo ocurrido (m&aacute;x. 2000 caracteres).</p> }
+          </div>
+          <div>
+            <textarea #pedidoControl="ngModel" class="campo min-h-20" name="pedidoConsumidor" [(ngModel)]="pedidoConsumidor" maxlength="2000" placeholder="&iquest;Qu&eacute; soluci&oacute;n solicitas?" required></textarea>
+            @if (campoConError(pedidoControl, formularioReclamo)) { <p class="campo-error">Indica qu&eacute; soluci&oacute;n solicitas (m&aacute;x. 2000 caracteres).</p> }
+          </div>
           @if (error()) {
             <p class="text-sm text-peligro" role="alert">{{ error() }}</p>
           }
@@ -127,7 +157,7 @@ export class ReclamosPage {
   protected tipo: TipoReclamo = 'RECLAMO';
   protected nombres = '';
   protected apellidos = '';
-  protected tipoDocumento = 'DNI';
+  protected readonly tipoDocumento = 'DNI';
   protected numeroDocumento = '';
   protected domicilio = '';
   protected telefono = '';
@@ -152,13 +182,33 @@ export class ReclamosPage {
     return /^[0-9]{8}$/.test(this.numeroDocumento.trim());
   }
 
+  protected campoConError(control: NgModel, formulario: NgForm): boolean {
+    return control.invalid === true && (control.touched || formulario.submitted);
+  }
+
+  protected campoPersonaConError(control: NgModel, valor: string, formulario: NgForm): boolean {
+    const revisado = control.touched || formulario.submitted;
+    return this.campoConError(control, formulario) || (revisado && !PATRON_NOMBRE_PERSONA.test(valor.trim()));
+  }
+
+  protected accionDni(): void {
+    if (this.fuenteDni()) {
+      this.nombres = '';
+      this.apellidos = '';
+      this.fuenteDni.set(null);
+      this.errorDni.set('');
+      return;
+    }
+    this.consultarDni();
+  }
+
   protected cambioNumeroDocumento(valor: string): void {
     if (valor !== this.numeroDocumento) {
       if (this.fuenteDni()) {
         this.nombres = '';
         this.apellidos = '';
       }
-      this.numeroDocumento = valor;
+      this.numeroDocumento = this.tipoDocumento.trim().toUpperCase() === 'DNI' ? valor : valor.toUpperCase();
       this.fuenteDni.set(null);
       this.errorDni.set('');
     }

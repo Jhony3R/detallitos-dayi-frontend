@@ -22,7 +22,14 @@ export class SelectorMapa implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (this.listo && (changes['latitud'] || changes['longitud']) && this.latitud != null && this.longitud != null) this.marcar(this.latitud, this.longitud);
+    if (!this.listo || (!changes['latitud'] && !changes['longitud'])) return;
+    if (this.latitud == null || this.longitud == null) {
+      this.marcador?.remove();
+      this.marcador = undefined;
+      this.mapa?.setView([-13.16, -74.22], 12);
+      return;
+    }
+    this.marcar(this.latitud, this.longitud);
   }
 
   ngOnDestroy(): void { this.mapa?.remove(); }

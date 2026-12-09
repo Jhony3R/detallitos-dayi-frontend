@@ -14,14 +14,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const esUpload = req.url.startsWith('/uploads/');
   const esBackend = esApi || esUpload;
   const esLogin = req.url.startsWith('/api/auth/login') || req.url.startsWith('/api/auth/registro');
+  const esConsultaDniPublica = req.method === 'POST' && req.url === '/api/reclamos/consulta-dni';
+  const esBackendNgrok = environment.apiBaseUrl.includes('.ngrok');
   const url = esBackend && environment.apiBaseUrl ? `${environment.apiBaseUrl}${req.url}` : req.url;
   const solicitud = url === req.url ? req : req.clone({ url });
   const headers: Record<string, string> = {};
 
-  if (esBackend) {
+  if (esBackend && esBackendNgrok) {
     headers['ngrok-skip-browser-warning'] = 'true';
   }
-  if (esBackend && token && !esLogin) {
+  if (esBackend && token && !esLogin && !esConsultaDniPublica) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 

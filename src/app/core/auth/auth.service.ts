@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
+import { Persona } from '../../shared/models/comun.models';
 import {
   AuthResponse,
   CambiarPasswordRequest,
@@ -60,6 +61,16 @@ export class AuthService {
 
   cambiarPassword(datos: CambiarPasswordRequest): Observable<void> {
     return this.http.put<void>('/api/auth/password', datos);
+  }
+
+  actualizarPersona(persona: Persona): void {
+    this.sesion.update((sesion) => sesion ? { ...sesion, usuario: { ...sesion.usuario, persona } } : sesion);
+    try {
+      const actual = this.sesion();
+      if (actual) localStorage.setItem(CLAVE_SESION, JSON.stringify(actual));
+    } catch {
+      /* La sesiÃ³n en memoria ya queda actualizada. */
+    }
   }
 
   /** Ruta de inicio según el rol del usuario conectado. */

@@ -5,6 +5,7 @@ import { Cliente, Direccion, DireccionRequest } from '../../clientes/data/client
 import { Entrega } from '../../entregas/data/entregas.models';
 import { MedioPago, Pago, TipoPago } from '../../pagos/data/pagos.models';
 import { CancelacionPedido, DetallePedidoRequest, HistorialEstado, ImagenReferencia, Pedido } from './pedidos.models';
+import { PersonaRequest } from '../../../shared/models/comun.models';
 
 export interface EntregaClienteRequest {
   modalidad: 'DOMICILIO' | 'PUNTO_ACORDADO';
@@ -32,6 +33,18 @@ export class CuentaClienteService {
 
   perfil(): Observable<Cliente> {
     return this.http.get<Cliente>(this.base);
+  }
+
+  actualizarPerfil(dto: PersonaRequest): Observable<Cliente> {
+    return this.http.put<Cliente>(`${this.base}/perfil`, dto);
+  }
+
+  actualizarDireccion(idDireccion: number, dto: DireccionRequest): Observable<Direccion> {
+    return this.http.put<Direccion>(`${this.base}/direcciones/${idDireccion}`, dto);
+  }
+
+  eliminarDireccion(idDireccion: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/direcciones/${idDireccion}`);
   }
 
   agregarDireccion(dto: DireccionRequest): Observable<Direccion> {

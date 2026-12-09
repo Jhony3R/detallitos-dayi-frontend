@@ -49,7 +49,10 @@ solo hay que cambiarlos:
 | Método | Ruta | Cuerpo | Respuesta | Reutiliza |
 |---|---|---|---|---|
 | GET | `/api/mi-cuenta` | — | `ClienteResponseDTO` | ClienteService |
+| PUT | `/api/mi-cuenta/perfil` | `PersonaRequestDTO` (`nombres`, apellidos, `telefono`, `correo`) | `ClienteResponseDTO` actualizado | Actualizar solo la persona ligada al cliente autenticado |
 | POST | `/api/mi-cuenta/direcciones` | `DireccionClienteRequestDTO` | `DireccionClienteResponseDTO` | agregar **una** dirección sin tocar las demás |
+| PUT | `/api/mi-cuenta/direcciones/{id}` | `DireccionClienteRequestDTO` | `DireccionClienteResponseDTO` | editar una direccion propia, respetando pedidos/entregas que ya la referencian |
+| DELETE | `/api/mi-cuenta/direcciones/{id}` | -- | sin cuerpo | desactivar una direccion propia (baja logica; no borrar si tiene historial) |
 | GET | `/api/mi-cuenta/medios-pago` | — | `MedioPagoResponseDTO[]` (solo activos) | MedioPagoService |
 | GET | `/api/mi-cuenta/pedidos` | — | `PedidoResponseDTO[]` | `listarPorCliente` |
 | POST | `/api/mi-cuenta/pedidos` | `{ observaciones, detalles }` (como `PedidoRequestDTO` sin `idCliente`) | `PedidoResponseDTO` | `PedidoService.registrar` con el cliente del token |
@@ -65,6 +68,8 @@ solo hay que cambiarlos:
 El checkout llama, en este orden: crear pedido → subir imágenes de referencia → programar entrega →
 subir comprobante → registrar adelanto. Usa el `montoAdelanto` que devuelve el backend, no uno calculado
 en el navegador. Si falla un paso después de crear el pedido, el cliente lo completa desde "Mis pedidos".
+
+La seccion `/mi-cuenta` del frontend utiliza tambien `PUT /api/auth/password` para cambiar la contrasena y lista pedidos con `GET /api/mi-cuenta/pedidos`. Los endpoints de edicion de perfil y direcciones deben quedar protegidos con `hasRole("CLIENTE")` y resolver al propietario desde el token; nunca aceptar un id de cliente en el cuerpo.
 
 ## 4. Correcciones que el frontend ya tiene en cuenta (revisión de lógica)
 

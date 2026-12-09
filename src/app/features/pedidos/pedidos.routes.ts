@@ -4,6 +4,12 @@ import { clienteGuard } from '../../core/auth/auth.guards';
 /** Rutas de la tienda: carrito, checkout y seguimiento del cliente. */
 export const pedidosRoutes: Routes = [
   {
+    path: 'mi-cuenta',
+    canActivate: [clienteGuard],
+    title: 'Mi cuenta · Detallitos Dayi',
+    loadComponent: () => import('./pages/cuenta-cliente/cuenta-cliente').then((m) => m.CuentaClientePage),
+  },
+  {
     path: 'carrito',
     title: 'Mi carrito · Detallitos Dayi',
     loadComponent: () => import('./pages/carrito/carrito').then((m) => m.Carrito),
