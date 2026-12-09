@@ -23,6 +23,8 @@ export class Acceso implements OnInit {
   private readonly toast = inject(ToastService);
 
   protected readonly modo = signal<Modo>('login');
+  protected readonly recuperando = signal(false);
+  protected readonly codigoEnviado = signal(false);
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
@@ -44,6 +46,16 @@ export class Acceso implements OnInit {
     confirmar: ['', Validators.required],
   });
 
+  protected readonly solicitarRecuperacion = this.fb.nonNullable.group({
+    correo: ['', [Validators.required, Validators.email, Validators.maxLength(120)]],
+  });
+
+  protected readonly confirmarRecuperacion = this.fb.nonNullable.group({
+    codigo: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+    passwordNueva: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+    confirmar: ['', Validators.required],
+  });
+
   ngOnInit(): void {
     const q = this.ruta.snapshot.queryParamMap;
     if (q.get('modo') === 'registro') {
@@ -58,7 +70,91 @@ export class Acceso implements OnInit {
 
   protected cambiarModo(modo: Modo): void {
     this.modo.set(modo);
+    this.recuperando.set(false);
+    this.codigoEnviado.set(false);
     this.error.set(null);
+    this.aviso.set(null);
+    this.confirmarRecuperacion.reset();
+  }
+
+  protected abrirRecuperacion(): void {
+    this.recuperando.set(true);
+    this.codigoEnviado.set(false);
+    this.error.set(null);
+    this.aviso.set(null);
+    this.confirmarRecuperacion.reset();
+  }
+
+  protected solicitarOtroCodigo(): void {
+    this.codigoEnviado.set(false);
+    this.confirmarRecuperacion.reset();
+    this.error.set(null);
+    this.aviso.set(null);
+  }
+
+  protected volverAlLogin(): void {
+    this.recuperando.set(false);
+    this.codigoEnviado.set(false);
+    this.solicitarRecuperacion.reset();
+    this.confirmarRecuperacion.reset();
+    this.error.set(null);
+    this.aviso.set(null);
+  }
+
+  protected solicitarCodigo(): void {
+    if (this.solicitarRecuperacion.invalid) {
+      this.solicitarRecuperacion.markAllAsTouched();
+      return;
+    }
+
+    this.enviando.set(true);
+    this.error.set(null);
+    const correo = this.solicitarRecuperacion.controls.correo.value.trim();
+    this.auth.solicitarRecuperacionPassword(correo).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.codigoEnviado.set(true);
+        this.aviso.set('Si el correo está registrado, recibirás un código para restablecer tu contraseña.');
+      },
+      error: () => {
+        this.enviando.set(false);
+        this.error.set('No se pudo procesar la solicitud. Intenta de nuevo más tarde.');
+      },
+    });
+  }
+
+  protected restablecerPassword(): void {
+    if (this.confirmarRecuperacion.invalid) {
+      this.confirmarRecuperacion.markAllAsTouched();
+      return;
+    }
+    const { codigo, passwordNueva, confirmar } = this.confirmarRecuperacion.getRawValue();
+    if (passwordNueva !== confirmar) {
+      this.error.set('Las contraseñas nuevas no coinciden.');
+      return;
+    }
+
+    this.enviando.set(true);
+    this.error.set(null);
+    this.auth.confirmarRecuperacionPassword({
+      correo: this.solicitarRecuperacion.controls.correo.value.trim(),
+      codigo: codigo.trim(),
+      passwordNueva,
+    }).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.recuperando.set(false);
+        this.codigoEnviado.set(false);
+        this.modo.set('login');
+        this.solicitarRecuperacion.reset();
+        this.confirmarRecuperacion.reset();
+        this.aviso.set('Contraseña actualizada. Inicia sesión con tu usuario y la nueva contraseña.');
+      },
+      error: () => {
+        this.enviando.set(false);
+        this.error.set('No se pudo restablecer la contraseña. Verifica el correo, el código y los requisitos de la nueva contraseña.');
+      },
+    });
   }
 
   protected ingresar(): void {

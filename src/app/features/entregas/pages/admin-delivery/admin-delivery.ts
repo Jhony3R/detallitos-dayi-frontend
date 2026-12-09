@@ -7,6 +7,7 @@ import { horaCorta, hoyIso, sumarDias } from '../../../../core/util/fechas';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Modal } from '../../../../shared/ui/modal';
+import { elementosPagina, Paginacion } from '../../../../shared/ui/paginacion';
 import { EntregaPanel } from '../../components/entrega-panel';
 import { Entrega, EstadoEntrega, Repartidor } from '../../data/entregas.models';
 import { EntregasService } from '../../data/entregas.service';
@@ -16,7 +17,7 @@ type Rango = 'hoy' | 'manana' | 'semana' | 'todas';
 /** Programación y seguimiento de entregas (R6.1, R6.2, R6.3). */
 @Component({
   selector: 'app-admin-delivery',
-  imports: [FormsModule, RouterLink, DatePipe, EstadoVacio, InsigniaEstado, Modal, EntregaPanel],
+  imports: [FormsModule, RouterLink, DatePipe, EstadoVacio, InsigniaEstado, Modal, EntregaPanel, Paginacion],
   templateUrl: './admin-delivery.html',
 })
 export class AdminDelivery implements OnInit {
@@ -34,6 +35,7 @@ export class AdminDelivery implements OnInit {
   protected readonly estadoFiltro = signal<string | null>(null);
   protected idRepartidor: number | null = null;
   protected readonly texto = signal('');
+  protected readonly pagina = signal(0);
 
   protected readonly visibles = computed(() => {
     const t = this.texto().trim().toLowerCase();
@@ -48,6 +50,7 @@ export class AdminDelivery implements OnInit {
           (x.repartidor?.persona.nombreCompleto ?? '').toLowerCase().includes(t)),
     );
   });
+  protected readonly entregasPaginadas = computed(() => elementosPagina(this.visibles(), this.pagina()));
 
   protected readonly conteo = computed(() => {
     const c: Record<string, number> = {};
@@ -69,10 +72,22 @@ export class AdminDelivery implements OnInit {
 
   protected elegirRango(r: Rango): void {
     this.rango.set(r);
+    this.pagina.set(0);
     this.cargar();
   }
 
+  protected buscarTexto(texto: string): void {
+    this.texto.set(texto);
+    this.pagina.set(0);
+  }
+
+  protected filtrarEstado(estado: string | null): void {
+    this.estadoFiltro.set(estado);
+    this.pagina.set(0);
+  }
+
   protected cargar(): void {
+    this.pagina.set(0);
     const hoy = hoyIso();
     const rangos: Record<Rango, { desde: string | null; hasta: string | null }> = {
       hoy: { desde: hoy, hasta: hoy },

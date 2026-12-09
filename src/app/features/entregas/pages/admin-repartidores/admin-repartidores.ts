@@ -8,6 +8,7 @@ import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Modal } from '../../../../shared/ui/modal';
 import { FiltroCaracteresDirective } from '../../../../shared/ui/filtro-caracteres.directive';
+import { elementosPagina, Paginacion } from '../../../../shared/ui/paginacion';
 import { PATRON_NOMBRE_PERSONA, PATRON_TELEFONO } from '../../../../shared/validators/validacion-campos';
 import { ClientesService } from '../../../clientes/data/clientes.service';
 import { Repartidor } from '../../data/entregas.models';
@@ -16,7 +17,7 @@ import { EntregasService } from '../../data/entregas.service';
 /** Repartidores (R0.2) — pantalla que no estaba en los bocetos. */
 @Component({
   selector: 'app-admin-repartidores',
-  imports: [ReactiveFormsModule, FormsModule, EstadoVacio, InsigniaEstado, Modal, FiltroCaracteresDirective],
+  imports: [ReactiveFormsModule, FormsModule, EstadoVacio, InsigniaEstado, Modal, FiltroCaracteresDirective, Paginacion],
   templateUrl: './admin-repartidores.html',
 })
 export class AdminRepartidores implements OnInit {
@@ -31,6 +32,7 @@ export class AdminRepartidores implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly creando = signal(false);
   protected readonly guardando = signal(false);
+  protected readonly pagina = signal(0);
   protected readonly modo = signal<'nueva' | 'existente'>('nueva');
   protected idPersonaExistente: number | null = null;
 
@@ -47,6 +49,7 @@ export class AdminRepartidores implements OnInit {
     const usadas = new Set(this.repartidores().map((r) => r.persona.idPersona));
     return this.personas().filter((p) => !usadas.has(p.idPersona));
   });
+  protected readonly repartidoresPaginados = computed(() => elementosPagina(this.repartidores(), this.pagina()));
 
   ngOnInit(): void {
     this.cargar();
@@ -54,6 +57,7 @@ export class AdminRepartidores implements OnInit {
 
   protected cargar(): void {
     this.cargando.set(true);
+    this.pagina.set(0);
     this.api.repartidores(false).subscribe({
       next: (r) => {
         this.repartidores.set([...r].sort((a, b) => Number(b.activo) - Number(a.activo)));

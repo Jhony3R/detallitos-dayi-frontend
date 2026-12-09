@@ -6,6 +6,7 @@ import { Persona } from '../../shared/models/comun.models';
 import {
   AuthResponse,
   CambiarPasswordRequest,
+  ConfirmarRecuperacionPasswordRequest,
   RegistroClienteRequest,
   Sesion,
 } from './auth.models';
@@ -61,6 +62,14 @@ export class AuthService {
 
   cambiarPassword(datos: CambiarPasswordRequest): Observable<void> {
     return this.http.put<void>('/api/auth/password', datos);
+  }
+
+  solicitarRecuperacionPassword(correo: string): Observable<void> {
+    return this.http.post<void>('/api/auth/recuperar-password', { correo });
+  }
+
+  confirmarRecuperacionPassword(datos: ConfirmarRecuperacionPasswordRequest): Observable<void> {
+    return this.http.post<void>('/api/auth/recuperar-password/confirmar', datos);
   }
 
   actualizarPersona(persona: Persona): void {

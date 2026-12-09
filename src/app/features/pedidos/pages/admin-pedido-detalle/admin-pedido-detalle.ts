@@ -11,6 +11,7 @@ import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Modal } from '../../../../shared/ui/modal';
+import { elementosPagina, Paginacion } from '../../../../shared/ui/paginacion';
 import { Cliente } from '../../../clientes/data/clientes.models';
 import { ClientesService } from '../../../clientes/data/clientes.service';
 import { EntregaPanel } from '../../../entregas/components/entrega-panel';
@@ -39,6 +40,7 @@ import { PedidosService } from '../../data/pedidos.service';
     InsigniaEstado,
     CambiarEstadoPedido,
     EntregaPanel,
+    Paginacion,
   ],
   templateUrl: './admin-pedido-detalle.html',
 })
@@ -61,6 +63,8 @@ export class AdminPedidoDetalle implements OnInit {
   protected readonly pagos = signal<Pago[]>([]);
   protected readonly entrega = signal<Entrega | null>(null);
   protected readonly movimientos = signal<Movimiento[]>([]);
+  protected readonly paginaMovimientos = signal(0);
+  protected readonly movimientosPaginados = computed(() => elementosPagina(this.movimientos(), this.paginaMovimientos()));
   protected readonly estados = signal<EstadoPedido[]>([]);
   protected readonly medios = signal<MedioPago[]>([]);
   protected readonly cliente = signal<Cliente | null>(null);
@@ -126,6 +130,7 @@ export class AdminPedidoDetalle implements OnInit {
         this.pagos.set(r.pagos);
         this.entrega.set(r.entrega);
         this.movimientos.set(r.movimientos);
+        this.paginaMovimientos.set(0);
         this.cargando.set(false);
         this.prepararFormPago();
         if (!r.entrega && !this.cliente()) {

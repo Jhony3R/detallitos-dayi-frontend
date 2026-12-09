@@ -8,6 +8,7 @@ import { hoyIso } from '../../../../core/util/fechas';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
+import { elementosPagina, Paginacion } from '../../../../shared/ui/paginacion';
 import { descargarCsv } from '../../../../shared/util/csv';
 import { ResumenInventario } from '../../../inventario/data/inventario.models';
 import { InventarioService } from '../../../inventario/data/inventario.service';
@@ -18,7 +19,7 @@ import { PedidosService } from '../../data/pedidos.service';
 /** Dashboard y gestión de pedidos (consola de la administradora). */
 @Component({
   selector: 'app-admin-pedidos',
-  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, CambiarEstadoPedido],
+  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, CambiarEstadoPedido, Paginacion],
   templateUrl: './admin-pedidos.html',
 })
 export class AdminPedidos implements OnInit {
@@ -31,6 +32,7 @@ export class AdminPedidos implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly cambiando = signal<Pedido | null>(null);
+  protected readonly pagina = signal(0);
 
   // Filtros del servidor
   protected idEstado: number | null = null;
@@ -51,6 +53,7 @@ export class AdminPedidos implements OnInit {
         p.detalles.some((d) => d.nombreProducto.toLowerCase().includes(t)),
     );
   });
+  protected readonly pedidosPaginados = computed(() => elementosPagina(this.visibles(), this.pagina()));
 
   protected readonly conteo = computed(() => {
     const c: Record<string, number> = {};
@@ -79,6 +82,7 @@ export class AdminPedidos implements OnInit {
   protected cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
+    this.pagina.set(0);
     this.pedidosApi.listar({ idEstado: this.idEstado, desde: this.desde, hasta: this.hasta }).subscribe({
       next: (lista) => {
         // Más recientes primero
@@ -90,6 +94,11 @@ export class AdminPedidos implements OnInit {
         this.cargando.set(false);
       },
     });
+  }
+
+  protected buscarTexto(texto: string): void {
+    this.texto.set(texto);
+    this.pagina.set(0);
   }
 
   protected soloHoy(): void {

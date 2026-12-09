@@ -35,14 +35,16 @@
       </a>
 
       <div class="tarjeta p-8">
-        <div class="mb-6 grid grid-cols-2 rounded-xl bg-superficie-baja p-1 text-sm font-semibold">
-          <button type="button" class="rounded-lg py-2 transition" [class.bg-superficie]="modo() === 'login'" [class.shadow-sm]="modo() === 'login'" [class.text-tenue]="modo() !== 'login'" (click)="cambiarModo('login')">
-            Iniciar sesión
-          </button>
-          <button type="button" class="rounded-lg py-2 transition" [class.bg-superficie]="modo() === 'registro'" [class.shadow-sm]="modo() === 'registro'" [class.text-tenue]="modo() !== 'registro'" (click)="cambiarModo('registro')">
-            Crear cuenta
-          </button>
-        </div>
+        @if (!recuperando()) {
+          <div class="mb-6 grid grid-cols-2 rounded-xl bg-superficie-baja p-1 text-sm font-semibold">
+            <button type="button" class="rounded-lg py-2 transition" [class.bg-superficie]="modo() === 'login'" [class.shadow-sm]="modo() === 'login'" [class.text-tenue]="modo() !== 'login'" (click)="cambiarModo('login')">
+              Iniciar sesión
+            </button>
+            <button type="button" class="rounded-lg py-2 transition" [class.bg-superficie]="modo() === 'registro'" [class.shadow-sm]="modo() === 'registro'" [class.text-tenue]="modo() !== 'registro'" (click)="cambiarModo('registro')">
+              Crear cuenta
+            </button>
+          </div>
+        }
 
         @if (aviso()) {
           <p class="mb-4 flex items-center gap-2 rounded-lg bg-aviso-suave px-3 py-2 text-sm text-aviso">
@@ -55,7 +57,55 @@
           </p>
         }
 
-        @if (modo() === 'login') {
+        @if (recuperando()) {
+          <button type="button" class="btn-texto mb-3" (click)="volverAlLogin()">
+            <span class="material-symbols-outlined">arrow_back</span> Volver al inicio de sesión
+          </button>
+          <h1 class="text-3xl font-semibold">Recuperar contraseña</h1>
+          @if (!codigoEnviado()) {
+            <p class="mt-1 mb-6 text-sm text-tenue">Ingresa el correo asociado a tu cuenta. Si está registrado, enviaremos un código válido por 10 minutos.</p>
+            <form [formGroup]="solicitarRecuperacion" (ngSubmit)="solicitarCodigo()" class="space-y-4" novalidate>
+              <div>
+                <label class="etiqueta" for="correoRecuperacion">Correo electrónico</label>
+                <input id="correoRecuperacion" type="email" formControlName="correo" class="campo" maxlength="120" autocomplete="email" />
+                @if (solicitarRecuperacion.controls.correo.touched && solicitarRecuperacion.controls.correo.invalid) {
+                  <p class="campo-error">Ingresa un correo electrónico válido.</p>
+                }
+              </div>
+              <button type="submit" class="btn-primario w-full" [disabled]="enviando()">
+                {{ enviando() ? 'Enviando…' : 'Enviar código' }}
+                <span class="material-symbols-outlined">mail</span>
+              </button>
+            </form>
+          } @else {
+            <p class="mt-1 mb-6 text-sm text-tenue">Ingresa el código enviado a <strong>{{ solicitarRecuperacion.controls.correo.value }}</strong> y elige una nueva contraseña.</p>
+            <form [formGroup]="confirmarRecuperacion" (ngSubmit)="restablecerPassword()" class="space-y-4" novalidate>
+              <div>
+                <label class="etiqueta" for="codigoRecuperacion">Código de verificación</label>
+                <input id="codigoRecuperacion" formControlName="codigo" class="campo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" />
+                @if (confirmarRecuperacion.controls.codigo.touched && confirmarRecuperacion.controls.codigo.invalid) {
+                  <p class="campo-error">Ingresa el código de 6 dígitos recibido por correo.</p>
+                }
+              </div>
+              <div>
+                <label class="etiqueta" for="passwordNueva">Nueva contraseña</label>
+                <input id="passwordNueva" formControlName="passwordNueva" type="password" class="campo" maxlength="72" autocomplete="new-password" />
+                @if (confirmarRecuperacion.controls.passwordNueva.touched && confirmarRecuperacion.controls.passwordNueva.invalid) {
+                  <p class="campo-error">Usa entre 8 y 72 caracteres.</p>
+                }
+              </div>
+              <div>
+                <label class="etiqueta" for="confirmarPasswordNueva">Repite la nueva contraseña</label>
+                <input id="confirmarPasswordNueva" formControlName="confirmar" type="password" class="campo" maxlength="72" autocomplete="new-password" />
+              </div>
+              <button type="submit" class="btn-primario w-full" [disabled]="enviando()">
+                {{ enviando() ? 'Actualizando…' : 'Cambiar contraseña' }}
+                <span class="material-symbols-outlined">lock_reset</span>
+              </button>
+              <button type="button" class="btn-texto w-full justify-center" [disabled]="enviando()" (click)="solicitarOtroCodigo()">Solicitar otro código</button>
+            </form>
+          }
+        } @else if (modo() === 'login') {
           <h1 class="text-3xl font-semibold">Bienvenido de nuevo</h1>
           <p class="mt-1 mb-6 text-sm text-tenue">Ingresa con tu usuario para hacer o revisar tus pedidos.</p>
 
@@ -92,6 +142,9 @@
           <p class="mt-6 text-center text-sm text-tenue">
             ¿Aún no tienes cuenta?
             <button type="button" class="btn-texto" (click)="cambiarModo('registro')">Créala aquí</button>
+          </p>
+          <p class="mt-3 text-center text-sm">
+            <button type="button" class="btn-texto" (click)="abrirRecuperacion()">¿Olvidaste tu contraseña?</button>
           </p>
         } @else {
           <h1 class="text-3xl font-semibold">Crea tu cuenta</h1>

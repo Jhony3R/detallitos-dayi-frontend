@@ -84,7 +84,7 @@
           <table class="tabla">
             <thead><tr><th>Insumo</th><th>Unidad</th><th class="text-right">Stock actual</th><th class="text-right">Mínimo</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
             <tbody>
-              @for (i of insumos(); track i.idInsumo) {
+              @for (i of insumosPaginados(); track i.idInsumo) {
                 <tr [class.opacity-60]="!i.activo">
                   <td class="font-semibold">{{ i.nombre }} @if (!i.activo) { <span class="insignia ml-1 bg-superficie-baja text-tenue">Inactivo</span> }</td>
                   <td>{{ i.unidadMedida?.nombre }} ({{ i.unidadMedida?.abreviatura }})</td>
@@ -116,6 +116,7 @@
             </tbody>
           </table>
         </div>
+        <app-paginacion [pagina]="paginaInsumos()" [total]="insumos().length" (paginaChange)="paginaInsumos.set($event)" />
       }
     </div>
   }
@@ -156,7 +157,7 @@
           <table class="tabla">
             <thead><tr><th>Fecha</th><th>Insumo</th><th>Tipo</th><th class="text-right">Cantidad</th><th class="text-right">Stock resultante</th><th>Pedido</th><th>Usuario</th><th>Motivo</th></tr></thead>
             <tbody>
-              @for (m of movimientos(); track m.idMovimientoInventario) {
+              @for (m of movimientosPaginados(); track m.idMovimientoInventario) {
                 <tr>
                   <td class="text-xs whitespace-nowrap">{{ m.fechaMovimiento | date: 'dd/MM/yyyy HH:mm' }}</td>
                   <td class="font-semibold">{{ m.nombreInsumo }}</td>
@@ -176,6 +177,7 @@
             </tbody>
           </table>
         </div>
+        <app-paginacion [pagina]="paginaKardex()" [total]="movimientos().length" (paginaChange)="paginaKardex.set($event)" />
       }
     </div>
   }
@@ -197,7 +199,7 @@
         <table class="tabla">
           <thead><tr><th>Insumo</th><th class="text-right">Stock al generar</th><th class="text-right">Mínimo</th><th>Generada</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
           <tbody>
-            @for (a of alertas(); track a.idAlertaStock) {
+            @for (a of alertasPaginadas(); track a.idAlertaStock) {
               <tr>
                 <td class="font-semibold">{{ a.nombreInsumo }}</td>
                 <td class="text-right text-peligro">{{ a.stockAlGenerar | number: '1.0-2' }}</td>
@@ -215,6 +217,7 @@
             }
           </tbody>
         </table>
+        <app-paginacion [pagina]="paginaAlertas()" [total]="alertas().length" (paginaChange)="paginaAlertas.set($event)" />
       }
     </div>
   }

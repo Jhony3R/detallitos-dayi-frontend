@@ -62,12 +62,13 @@
           }</tbody>
         </table>
       } @else {
-        <table class="tabla min-w-[800px]">
-          <thead><tr><th>Fecha</th><th>Evento</th><th>HTTP</th><th>Método y ruta</th><th>IP</th><th>Navegador</th></tr></thead>
+        <table class="tabla min-w-[900px]">
+          <thead><tr><th>Fecha</th><th>Evento</th><th>Usuario intentado</th><th>HTTP</th><th>Método y ruta</th><th>IP</th><th>Navegador</th></tr></thead>
           <tbody>@for (e of eventos(); track e.idEventoSeguridad ?? e.id ?? $index) {
             <tr>
               <td class="whitespace-nowrap">{{ fecha(e) }}</td>
               <td><span class="insignia bg-aviso-suave text-aviso">{{ e.tipo || 'Evento de seguridad' }}</span></td>
+              <td>{{ usuarioIntentado(e) }}</td>
               <td><span class="insignia" [class.bg-peligro-suave]="estadoHttp(e) === 401 || estadoHttp(e) === 403 || estadoHttp(e) === 429">{{ estadoHttp(e) ?? '—' }}</span></td>
               <td><span class="font-mono text-xs">{{ e.metodo || '—' }}</span><p class="max-w-xs truncate text-xs text-tenue" [title]="e.ruta || ''">{{ e.ruta || '—' }}</p></td>
               <td class="font-mono text-xs">{{ e.ip || '—' }}</td>

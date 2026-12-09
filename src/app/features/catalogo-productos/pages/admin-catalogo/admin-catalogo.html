@@ -102,7 +102,7 @@
       <table class="tabla">
         <thead><tr><th>Categoría</th><th>Descripción</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
         <tbody>
-          @for (c of categorias(); track c.idCategoriaProducto) {
+          @for (c of categoriasPaginadas(); track c.idCategoriaProducto) {
             <tr [class.opacity-60]="!c.activo">
               <td class="font-semibold">{{ c.nombre }}</td>
               <td class="text-tinta-suave">{{ c.descripcion }}</td>
@@ -117,6 +117,7 @@
           }
         </tbody>
       </table>
+      <app-paginacion [pagina]="paginaCategorias()" [total]="categorias().length" (paginaChange)="paginaCategorias.set($event)" />
     </div>
   }
 
@@ -145,7 +146,7 @@
       <table class="tabla">
         <thead><tr><th>Complemento</th><th class="text-right">Precio</th><th>Insumo que descuenta</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
         <tbody>
-          @for (c of complementos(); track c.idComplemento) {
+          @for (c of complementosPaginados(); track c.idComplemento) {
             <tr [class.opacity-60]="!c.activo">
               <td><p class="font-semibold">{{ c.nombre }}</p><p class="text-xs text-tenue">{{ c.descripcion }}</p></td>
               <td class="text-right">{{ c.precio | soles }}</td>
@@ -161,6 +162,7 @@
           }
         </tbody>
       </table>
+      <app-paginacion [pagina]="paginaComplementos()" [total]="complementos().length" (paginaChange)="paginaComplementos.set($event)" />
     </div>
   }
 }

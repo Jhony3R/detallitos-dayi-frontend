@@ -45,7 +45,7 @@
     <label class="etiqueta" for="buscar">Buscar</label>
     <div class="relative">
       <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">search</span>
-      <input id="buscar" class="campo pl-10!" [ngModel]="texto()" (ngModelChange)="texto.set($event)" placeholder="Código, cliente o producto" />
+      <input id="buscar" class="campo pl-10!" [ngModel]="texto()" (ngModelChange)="buscarTexto($event)" placeholder="Código, cliente o producto" />
     </div>
   </div>
   <div>
@@ -93,7 +93,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (p of visibles(); track p.idPedido) {
+          @for (p of pedidosPaginados(); track p.idPedido) {
             <tr>
               <td>
                 <a [routerLink]="['/admin/pedidos', p.idPedido]" class="font-bold text-primario hover:underline">{{ p.codigoPedido }}</a>
@@ -124,7 +124,7 @@
         </tbody>
       </table>
     </div>
-    <p class="border-t border-borde-suave px-4 py-3 text-xs text-tenue">Mostrando {{ visibles().length }} de {{ pedidos().length }} pedidos</p>
+    <app-paginacion [pagina]="pagina()" [total]="visibles().length" (paginaChange)="pagina.set($event)" />
   }
 </div>
 

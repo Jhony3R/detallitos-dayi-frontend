@@ -9,6 +9,7 @@ import { hoyIso } from '../../../../core/util/fechas';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Modal } from '../../../../shared/ui/modal';
+import { elementosPagina, Paginacion } from '../../../../shared/ui/paginacion';
 import { descargarCsv } from '../../../../shared/util/csv';
 import { Pedido } from '../../../pedidos/data/pedidos.models';
 import { PedidosService } from '../../../pedidos/data/pedidos.service';
@@ -28,7 +29,7 @@ type NivelStock = 'optimo' | 'bajo' | 'critico';
 /** Control de inventario: insumos, kardex de movimientos y alertas de stock mínimo (R5.1, R5.2). */
 @Component({
   selector: 'app-admin-inventario',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, DatePipe, DecimalPipe, EstadoVacio, InsigniaEstado, Modal],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, DatePipe, DecimalPipe, EstadoVacio, InsigniaEstado, Modal, Paginacion],
   templateUrl: './admin-inventario.html',
 })
 export class AdminInventario implements OnInit {
@@ -50,6 +51,7 @@ export class AdminInventario implements OnInit {
   protected textoInsumo = '';
   protected soloBajoStock = false;
   protected verInactivos = false;
+  protected readonly paginaInsumos = signal(0);
 
   // Kardex
   protected readonly movimientos = signal<Movimiento[]>([]);
@@ -58,12 +60,14 @@ export class AdminInventario implements OnInit {
   protected kardexTipo: TipoMovimiento | null = null;
   protected kardexDesde: string | null = null;
   protected kardexHasta: string | null = null;
+  protected readonly paginaKardex = signal(0);
 
   // Alertas
   protected readonly alertas = signal<AlertaStock[]>([]);
   protected readonly alertasPendientes = signal<AlertaStock[]>([]);
   protected readonly cargandoAlertas = signal(false);
   protected filtroAlerta: 'PENDIENTE' | 'ATENDIDA' | null = 'PENDIENTE';
+  protected readonly paginaAlertas = signal(0);
 
   // Modales
   protected readonly editandoInsumo = signal<Insumo | 'nuevo' | null>(null);
@@ -86,6 +90,9 @@ export class AdminInventario implements OnInit {
   });
 
   protected readonly insumosActivos = computed(() => this.insumos().filter((i) => i.activo));
+  protected readonly insumosPaginados = computed(() => elementosPagina(this.insumos(), this.paginaInsumos()));
+  protected readonly movimientosPaginados = computed(() => elementosPagina(this.movimientos(), this.paginaKardex()));
+  protected readonly alertasPaginadas = computed(() => elementosPagina(this.alertas(), this.paginaAlertas()));
 
   ngOnInit(): void {
     const p = this.ruta.snapshot.queryParamMap.get('pestana') as Pestana | null;
@@ -115,6 +122,7 @@ export class AdminInventario implements OnInit {
   protected cargarInsumos(): void {
     this.cargandoInsumos.set(true);
     this.errorInsumos.set(null);
+    this.paginaInsumos.set(0);
     this.api
       .insumos({ texto: this.textoInsumo, bajoStock: this.soloBajoStock, activo: this.verInactivos ? null : true })
       .subscribe({
@@ -131,6 +139,7 @@ export class AdminInventario implements OnInit {
 
   protected cargarKardex(): void {
     this.cargandoKardex.set(true);
+    this.paginaKardex.set(0);
     this.api
       .movimientos({ idInsumo: this.kardexInsumo, tipo: this.kardexTipo, desde: this.kardexDesde, hasta: this.kardexHasta })
       .subscribe({
@@ -147,6 +156,7 @@ export class AdminInventario implements OnInit {
 
   protected cargarAlertas(): void {
     this.cargandoAlertas.set(true);
+    this.paginaAlertas.set(0);
     this.api.alertas(this.filtroAlerta).subscribe({
       next: (a) => {
         this.alertas.set([...a].sort((x, y) => y.fechaGeneracion.localeCompare(x.fechaGeneracion)));

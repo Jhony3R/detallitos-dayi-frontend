@@ -41,6 +41,12 @@ export interface CambiarPasswordRequest {
   passwordNueva: string;
 }
 
+export interface ConfirmarRecuperacionPasswordRequest {
+  correo: string;
+  codigo: string;
+  passwordNueva: string;
+}
+
 export interface Sesion {
   token: string;
   /** Momento (ms) en que vence el token. */

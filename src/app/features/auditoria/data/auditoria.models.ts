@@ -27,6 +27,13 @@ export interface EventoSeguridad {
   id?: number;
   idEventoSeguridad?: number;
   tipo?: string;
+  username?: string | null;
+  usuarioIntentado?: string | null;
+  identidadIntentada?: string | null;
+  identificador?: string | null;
+  idUsuario?: number | null;
+  id_usuario?: number | null;
+  usuario?: string | { username?: string; nombre?: string } | null;
   ip?: string | null;
   ruta?: string;
   navegador?: string | null;

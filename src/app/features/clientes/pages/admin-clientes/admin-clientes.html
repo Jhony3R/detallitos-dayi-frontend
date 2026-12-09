@@ -12,7 +12,7 @@
     <div class="border-b border-borde-suave p-4">
       <div class="relative">
         <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">search</span>
-        <input class="campo pl-10!" [ngModel]="texto()" (ngModelChange)="texto.set($event)" placeholder="Buscar por nombre, teléfono o correo" />
+        <input class="campo pl-10!" [ngModel]="texto()" (ngModelChange)="buscarTexto($event)" placeholder="Buscar por nombre, teléfono o correo" />
       </div>
     </div>
     @if (cargando()) {
@@ -26,7 +26,7 @@
         <table class="tabla">
           <thead><tr><th>Cliente</th><th>Contacto</th><th>Direcciones</th><th>Estado</th><th></th></tr></thead>
           <tbody>
-            @for (c of filtrados(); track c.idCliente) {
+            @for (c of paginaClientes(); track c.idCliente) {
               <tr class="cursor-pointer" [class.bg-crema-suave]="seleccionado()?.idCliente === c.idCliente" (click)="ver(c)">
                 <td>
                   <div class="flex items-center gap-3">
@@ -49,6 +49,7 @@
           </tbody>
         </table>
       </div>
+      <app-paginacion [pagina]="pagina()" [total]="filtrados().length" (paginaChange)="pagina.set($event)" />
     }
   </section>
 

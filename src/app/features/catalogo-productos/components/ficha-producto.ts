@@ -1,10 +1,11 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, forkJoin, of } from 'rxjs';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ApiAssetDirective } from '../../../shared/ui/api-asset.directive';
 import { Modal } from '../../../shared/ui/modal';
+import { elementosPagina, Paginacion } from '../../../shared/ui/paginacion';
 import { Insumo } from '../../inventario/data/inventario.models';
 import { InventarioService } from '../../inventario/data/inventario.service';
 import {
@@ -22,7 +23,7 @@ type Pestana = 'datos' | 'imagenes' | 'receta';
 /** Ficha de producto: datos generales, imágenes y receta con disponibilidad (R2.1, R5.1). */
 @Component({
   selector: 'app-ficha-producto',
-  imports: [ReactiveFormsModule, FormsModule, DecimalPipe, Modal, ApiAssetDirective],
+  imports: [ReactiveFormsModule, FormsModule, DecimalPipe, Modal, ApiAssetDirective, Paginacion],
   templateUrl: './ficha-producto.html',
 })
 export class FichaProducto implements OnInit {
@@ -47,6 +48,8 @@ export class FichaProducto implements OnInit {
   protected readonly subiendo = signal(false);
 
   protected readonly receta = signal<RecetaItem[]>([]);
+  protected readonly paginaReceta = signal(0);
+  protected readonly recetaPaginada = computed(() => elementosPagina(this.receta(), this.paginaReceta()));
   protected readonly disponibilidad = signal<DisponibilidadProducto | null>(null);
   protected readonly insumos = signal<Insumo[]>([]);
   protected idInsumo: number | null = null;
@@ -94,6 +97,7 @@ export class FichaProducto implements OnInit {
     }).subscribe((r) => {
       this.imagenes.set(r.imagenes);
       this.receta.set(r.receta);
+      this.paginaReceta.set(0);
       this.disponibilidad.set(r.disponibilidad);
       this.insumos.set(r.insumos);
     });

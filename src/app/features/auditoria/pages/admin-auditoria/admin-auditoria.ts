@@ -68,6 +68,16 @@ export class AdminAuditoria implements OnInit {
     return r.username ?? r.usuario?.username ?? r.usuario?.nombre ?? (id != null ? `Usuario #${id}` : 'Sistema');
   }
 
+  protected usuarioIntentado(e: EventoSeguridad): string {
+    if (typeof e.usuario === 'string' && e.usuario.trim()) return e.usuario;
+    const id = e.idUsuario ?? e.id_usuario;
+    const usuario = typeof e.usuario === 'string'
+      ? e.usuario.trim()
+      : e.usuario?.username?.trim() || e.usuario?.nombre?.trim();
+    return e.usuarioIntentado?.trim() || e.identidadIntentada?.trim() || e.username?.trim() ||
+      e.identificador?.trim() || usuario || (id != null ? `Usuario #${id}` : 'No identificado por la API');
+  }
+
   protected fecha(r: RegistroAuditoria | EventoSeguridad): string {
     const fecha = r.fecha ?? r.fechaCreacion ?? r.fechaEvento ?? r.fecha_evento;
     if (!fecha) return '—';

@@ -40,9 +40,9 @@
         [class.border-borde]="rango() !== r.v" (click)="elegirRango($any(r.v))">{{ r.t }}</button>
     }
     <span class="mx-2 h-6 w-px bg-borde"></span>
-    <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold" [class.bg-crema]="estadoFiltro() === null" (click)="estadoFiltro.set(null)">Todos los estados</button>
+    <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold" [class.bg-crema]="estadoFiltro() === null" (click)="filtrarEstado(null)">Todos los estados</button>
     @for (e of estados(); track e.idEstadoEntrega) {
-      <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold" [class.bg-crema]="estadoFiltro() === e.nombre" (click)="estadoFiltro.set(e.nombre)">
+      <button type="button" class="rounded-full px-3 py-1 text-xs font-semibold" [class.bg-crema]="estadoFiltro() === e.nombre" (click)="filtrarEstado(e.nombre)">
         {{ e.nombre }} ({{ conteo()[e.nombre] ?? 0 }})
       </button>
     }
@@ -50,7 +50,7 @@
   <div class="flex flex-wrap gap-3">
     <div class="relative min-w-60 flex-1">
       <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-tenue">search</span>
-      <input class="campo pl-10!" [ngModel]="texto()" (ngModelChange)="texto.set($event)" placeholder="Buscar pedido, cliente, dirección o repartidor" />
+      <input class="campo pl-10!" [ngModel]="texto()" (ngModelChange)="buscarTexto($event)" placeholder="Buscar pedido, cliente, dirección o repartidor" />
     </div>
     <select class="campo w-auto" [(ngModel)]="idRepartidor" (ngModelChange)="cargar()">
       <option [ngValue]="null">Todos los repartidores</option>
@@ -71,7 +71,7 @@
       <table class="tabla">
         <thead><tr><th>Pedido</th><th>Cliente y destino</th><th>Fecha y hora</th><th>Repartidor</th><th>Estado</th><th class="text-right">Acciones</th></tr></thead>
         <tbody>
-          @for (e of visibles(); track e.idEntrega) {
+          @for (e of entregasPaginadas(); track e.idEntrega) {
             <tr>
               <td><a [routerLink]="['/admin/pedidos', e.idPedido]" class="font-bold text-primario hover:underline">{{ e.codigoPedido }}</a></td>
               <td class="max-w-80">
@@ -97,6 +97,7 @@
         </tbody>
       </table>
     </div>
+    <app-paginacion [pagina]="pagina()" [total]="visibles().length" (paginaChange)="pagina.set($event)" />
   }
 </div>
 

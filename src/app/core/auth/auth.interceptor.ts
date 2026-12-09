@@ -13,7 +13,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const esApi = req.url.startsWith('/api/');
   const esUpload = req.url.startsWith('/uploads/');
   const esBackend = esApi || esUpload;
-  const esLogin = req.url.startsWith('/api/auth/login') || req.url.startsWith('/api/auth/registro');
+  const esAuthPublica =
+    req.url === '/api/auth/login' ||
+    req.url === '/api/auth/registro' ||
+    req.url === '/api/auth/recuperar-password' ||
+    req.url === '/api/auth/recuperar-password/confirmar';
   const esConsultaDniPublica = req.method === 'POST' && req.url === '/api/reclamos/consulta-dni';
   const esBackendNgrok = environment.apiBaseUrl.includes('.ngrok');
   const url = esBackend && environment.apiBaseUrl ? `${environment.apiBaseUrl}${req.url}` : req.url;
@@ -23,7 +27,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (esBackend && esBackendNgrok) {
     headers['ngrok-skip-browser-warning'] = 'true';
   }
-  if (esBackend && token && !esLogin && !esConsultaDniPublica) {
+  if (esBackend && token && !esAuthPublica && !esConsultaDniPublica) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
@@ -33,7 +37,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(peticion).pipe(
     catchError((err: unknown) => {
-      if (err instanceof HttpErrorResponse && err.status === 401 && !esLogin) {
+      if (err instanceof HttpErrorResponse && err.status === 401 && !esAuthPublica) {
         auth.sesionExpirada();
       }
       return throwError(() => err);

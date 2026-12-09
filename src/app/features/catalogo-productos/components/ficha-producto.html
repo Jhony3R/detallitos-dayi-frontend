@@ -116,7 +116,7 @@
       <table class="tabla mt-2">
         <thead><tr><th>Insumo</th><th class="text-right">Cantidad</th><th class="text-right">Stock actual</th><th class="text-right">Alcanza para</th><th></th></tr></thead>
         <tbody>
-          @for (r of receta(); track r.idRecetaProducto) {
+          @for (r of recetaPaginada(); track r.idRecetaProducto) {
             @let x = dispDe(r.idInsumo);
             <tr>
               <td class="font-semibold">{{ r.nombreInsumo }}</td>
@@ -130,6 +130,7 @@
           }
         </tbody>
       </table>
+      <app-paginacion [pagina]="paginaReceta()" [total]="receta().length" (paginaChange)="paginaReceta.set($event)" />
 
       <div class="mt-4 flex flex-wrap items-end gap-2">
         <div class="min-w-56 flex-1">

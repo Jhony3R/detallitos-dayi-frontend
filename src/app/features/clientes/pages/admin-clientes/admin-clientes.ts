@@ -10,6 +10,7 @@ import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Modal } from '../../../../shared/ui/modal';
 import { FiltroCaracteresDirective } from '../../../../shared/ui/filtro-caracteres.directive';
+import { elementosPagina, Paginacion } from '../../../../shared/ui/paginacion';
 import { Pedido } from '../../../pedidos/data/pedidos.models';
 import { PedidosService } from '../../../pedidos/data/pedidos.service';
 import { Cliente, ClienteRequest } from '../../data/clientes.models';
@@ -39,7 +40,7 @@ interface ClienteForm {
 /** Directorio de clientes y sus direcciones (R1.1, R1.2). */
 @Component({
   selector: 'app-admin-clientes',
-  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, Modal, SelectorMapa, FiltroCaracteresDirective],
+  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, Modal, SelectorMapa, FiltroCaracteresDirective, Paginacion],
   templateUrl: './admin-clientes.html',
 })
 export class AdminClientes implements OnInit {
@@ -52,6 +53,7 @@ export class AdminClientes implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly texto = signal('');
+  protected readonly pagina = signal(0);
 
   protected readonly seleccionado = signal<Cliente | null>(null);
   protected readonly pedidos = signal<Pedido[]>([]);
@@ -73,6 +75,7 @@ export class AdminClientes implements OnInit {
         (c.persona.correo ?? '').toLowerCase().includes(t),
     );
   });
+  protected readonly paginaClientes = computed(() => elementosPagina(this.filtrados(), this.pagina()));
 
   protected readonly totalComprado = computed(() =>
     this.pedidos()
@@ -89,6 +92,7 @@ export class AdminClientes implements OnInit {
 
   protected cargar(idSeleccionar?: number | null): void {
     this.cargando.set(true);
+    this.pagina.set(0);
     this.api.listar().subscribe({
       next: (lista) => {
         this.clientes.set(lista);
@@ -104,6 +108,11 @@ export class AdminClientes implements OnInit {
         this.cargando.set(false);
       },
     });
+  }
+
+  protected buscarTexto(texto: string): void {
+    this.texto.set(texto);
+    this.pagina.set(0);
   }
 
   protected iniciales(c: Cliente): string {

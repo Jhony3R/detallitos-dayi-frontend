@@ -7,6 +7,7 @@ import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
 import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { Modal } from '../../../../shared/ui/modal';
+import { elementosPagina, Paginacion } from '../../../../shared/ui/paginacion';
 import { Insumo } from '../../../inventario/data/inventario.models';
 import { InventarioService } from '../../../inventario/data/inventario.service';
 import { FichaProducto } from '../../components/ficha-producto';
@@ -28,7 +29,7 @@ interface Edicion {
 /** Catálogo y recetas: productos, categorías, colores y complementos (R2.1–R2.3). */
 @Component({
   selector: 'app-admin-catalogo',
-  imports: [FormsModule, SolesPipe, EstadoVacio, Modal, FichaProducto, ApiAssetDirective],
+  imports: [FormsModule, SolesPipe, EstadoVacio, Modal, FichaProducto, ApiAssetDirective, Paginacion],
   templateUrl: './admin-catalogo.html',
 })
 export class AdminCatalogo implements OnInit {
@@ -49,8 +50,10 @@ export class AdminCatalogo implements OnInit {
   protected filtroActivo: boolean | null = true;
 
   protected readonly categorias = signal<Categoria[]>([]);
+  protected readonly paginaCategorias = signal(0);
   protected readonly colores = signal<Color[]>([]);
   protected readonly complementos = signal<Complemento[]>([]);
+  protected readonly paginaComplementos = signal(0);
   protected readonly insumos = signal<Insumo[]>([]);
 
   /** undefined = cerrada; null = producto nuevo. */
@@ -60,6 +63,8 @@ export class AdminCatalogo implements OnInit {
 
   protected readonly categoriasActivas = computed(() => this.categorias().filter((c) => c.activo));
   protected readonly coloresActivos = computed(() => this.colores().filter((c) => c.activo));
+  protected readonly categoriasPaginadas = computed(() => elementosPagina(this.categorias(), this.paginaCategorias()));
+  protected readonly complementosPaginados = computed(() => elementosPagina(this.complementos(), this.paginaComplementos()));
 
   ngOnInit(): void {
     this.cargarMaestros();
@@ -67,9 +72,9 @@ export class AdminCatalogo implements OnInit {
   }
 
   protected cargarMaestros(): void {
-    this.api.categorias().pipe(catchError(() => of([] as Categoria[]))).subscribe((c) => this.categorias.set(c));
+    this.api.categorias().pipe(catchError(() => of([] as Categoria[]))).subscribe((c) => { this.categorias.set(c); this.paginaCategorias.set(0); });
     this.api.colores().pipe(catchError(() => of([] as Color[]))).subscribe((c) => this.colores.set(c));
-    this.api.complementos().pipe(catchError(() => of([] as Complemento[]))).subscribe((c) => this.complementos.set(c));
+    this.api.complementos().pipe(catchError(() => of([] as Complemento[]))).subscribe((c) => { this.complementos.set(c); this.paginaComplementos.set(0); });
     this.inventario.insumos({ activo: true }).pipe(catchError(() => of([] as Insumo[]))).subscribe((i) => this.insumos.set(i));
   }
 
