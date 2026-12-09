@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { MedioPago, Pago, PagoRequest } from './pagos.models';
+import { MedioPago, MedioPagoRequest, Pago, PagoRequest } from './pagos.models';
 
 /** Pagos y medios de pago (requiere rol ADMIN). */
 @Injectable({ providedIn: 'root' })
@@ -26,10 +26,20 @@ export class PagosService {
     });
   }
 
-  guardarMedio(id: number | null, nombre: string): Observable<MedioPago> {
+  guardarMedio(id: number | null, dto: MedioPagoRequest): Observable<MedioPago> {
     return id
-      ? this.http.put<MedioPago>(`/api/medio-pago/${id}`, { nombre })
-      : this.http.post<MedioPago>('/api/medio-pago', { nombre });
+      ? this.http.put<MedioPago>(`/api/medio-pago/${id}`, dto)
+      : this.http.post<MedioPago>('/api/medio-pago', dto);
+  }
+
+  subirQr(id: number, archivo: File): Observable<MedioPago> {
+    const datos = new FormData();
+    datos.append('archivo', archivo);
+    return this.http.put<MedioPago>(`/api/medio-pago/${id}/qr`, datos);
+  }
+
+  eliminarQr(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/medio-pago/${id}/qr`);
   }
 
   cambiarEstadoMedio(id: number, activar: boolean): Observable<unknown> {

@@ -46,7 +46,7 @@
     <ul class="mt-4 divide-y divide-borde-suave text-sm">
       @for (m of medios(); track m.idMedioPago) {
         <li class="flex items-center justify-between gap-2 py-2" [class.opacity-50]="!m.activo">
-          <strong>{{ m.nombre }}</strong>
+          <span><strong>{{ m.nombre }}</strong>@if (m.numeroCuenta) { <span class="block text-xs text-tenue">Cuenta: {{ m.numeroCuenta }}</span> } @if (m.qrImagenUrl) { <span class="block text-xs text-exito">QR configurado</span> }</span>
           <span class="flex gap-3">
             <button type="button" class="btn-texto" (click)="editarMedio(m)">Editar</button>
             <button type="button" class="btn-texto text-tenue!" (click)="estadoMedio(m)">{{ m.activo ? 'Desactivar' : 'Activar' }}</button>
@@ -58,7 +58,15 @@
     </ul>
     <form class="mt-4 space-y-2" (ngSubmit)="guardarMedio()">
       <input class="campo" name="mn" [(ngModel)]="medioNombre" placeholder="Ej.: PLIN" maxlength="40" />
-      <button type="submit" class="btn-primario w-full">{{ medioId ? 'Guardar cambios' : 'Agregar medio' }}</button>
+      <input class="campo" name="mc" [(ngModel)]="medioNumeroCuenta" placeholder="Número de cuenta (opcional)" maxlength="40" />
+      <button type="submit" class="btn-primario w-full" [disabled]="guardandoMedio()">{{ medioId ? 'Guardar cambios' : 'Agregar medio' }}</button>
+      @if (medioId) {
+        <label class="btn-secundario w-full cursor-pointer justify-center">{{ medioActual()?.qrImagenUrl ? 'Reemplazar QR' : 'Subir QR' }} (JPG, PNG o WEBP; máx. 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" (change)="elegirQr($event)" /></label>
+        @if (medioActual()?.qrImagenUrl; as qr) {
+          <img [src]="qr" alt="QR del medio de pago" class="mx-auto mt-2 max-h-40 rounded-lg border border-borde-suave" />
+          <button type="button" class="btn-texto w-full justify-center text-peligro!" (click)="eliminarQr(medioActual()!)">Eliminar QR</button>
+        }
+      }
       @if (medioId) { <button type="button" class="btn-texto w-full justify-center" (click)="editarMedio(null)">Cancelar edición</button> }
     </form>
   </section>

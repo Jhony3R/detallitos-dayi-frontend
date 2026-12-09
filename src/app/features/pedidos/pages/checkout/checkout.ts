@@ -60,6 +60,13 @@ export class Checkout implements OnInit {
   protected readonly pideComprobante = computed(() =>
     MEDIOS_CON_COMPROBANTE.includes((this.medio()?.nombre ?? '').toUpperCase()),
   );
+  protected esMedioQr(nombre: string): boolean {
+    const n = nombre.toUpperCase();
+    return n.includes('YAPE') || n.includes('PLIN');
+  }
+  protected esCuentaBcp(nombre: string): boolean {
+    return nombre.toUpperCase().includes('CUENTA BCP');
+  }
 
   protected readonly formDireccion = this.fb.nonNullable.group({
     direccion: ['', [Validators.required, Validators.maxLength(255)]],

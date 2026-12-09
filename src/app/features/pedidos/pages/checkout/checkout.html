@@ -130,6 +130,17 @@
 
             @if (medio()) {
               <div class="mt-6 space-y-4" [formGroup]="formPago">
+                @if (esMedioQr(medio()!.nombre) && medio()!.qrImagenUrl) {
+                  <div class="rounded-xl bg-superficie-baja p-4 text-center">
+                    <p class="text-sm font-semibold">Escanea el QR de {{ medio()!.nombre }} para pagar</p>
+                    <img [src]="medio()!.qrImagenUrl" [alt]="'QR de ' + medio()!.nombre" class="mx-auto mt-3 max-h-64 max-w-full rounded-lg bg-white object-contain" />
+                  </div>
+                } @else if (esCuentaBcp(medio()!.nombre) && medio()!.numeroCuenta) {
+                  <div class="rounded-xl bg-superficie-baja p-4">
+                    <p class="text-sm font-semibold">Transfiere a la cuenta BCP</p>
+                    <p class="mt-1 select-all font-mono text-lg">{{ medio()!.numeroCuenta }}</p>
+                  </div>
+                }
                 @if (pideComprobante()) {
                   <div>
                     <label class="etiqueta" for="op">Número de operación *</label>

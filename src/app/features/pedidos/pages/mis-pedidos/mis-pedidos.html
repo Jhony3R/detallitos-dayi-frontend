@@ -142,6 +142,19 @@
                         </select>
                         <input class="campo" [(ngModel)]="numeroOperacion" name="op" placeholder="N.º de operación" />
                       </div>
+                      @if (medioElegido(); as medioPago) {
+                        @if (esMedioQr(medioPago.nombre) && medioPago.qrImagenUrl) {
+                          <div class="mt-3 rounded-xl bg-superficie p-4 text-center">
+                            <p class="text-sm font-semibold">Escanea el QR de {{ medioPago.nombre }} para pagar</p>
+                            <img [src]="medioPago.qrImagenUrl" [alt]="'QR de ' + medioPago.nombre" class="mx-auto mt-3 max-h-64 max-w-full rounded-lg bg-white object-contain" />
+                          </div>
+                        } @else if (esCuentaBcp(medioPago.nombre) && medioPago.numeroCuenta) {
+                          <div class="mt-3 rounded-xl bg-superficie p-4">
+                            <p class="text-sm font-semibold">Transfiere a la cuenta BCP</p>
+                            <p class="mt-1 select-all font-mono text-lg">{{ medioPago.numeroCuenta }}</p>
+                          </div>
+                        }
+                      }
                       <button type="button" class="btn-primario mt-3 w-full" [disabled]="enviando()" (click)="pagarAdelanto()">Registrar adelanto</button>
                     </div>
                   }

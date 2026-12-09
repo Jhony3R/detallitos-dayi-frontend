@@ -4,6 +4,13 @@ export interface MedioPago {
   idMedioPago: number;
   nombre: string;
   activo: boolean;
+  qrImagenUrl: string | null;
+  numeroCuenta: string | null;
+}
+
+export interface MedioPagoRequest {
+  nombre: string;
+  numeroCuenta?: string | null;
 }
 
 export interface Pago {

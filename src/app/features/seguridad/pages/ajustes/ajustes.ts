@@ -31,6 +31,8 @@ export class Ajustes implements OnInit {
   protected unidadAbrev = '';
   protected medioId: number | null = null;
   protected medioNombre = '';
+  protected medioNumeroCuenta = '';
+  protected readonly guardandoMedio = signal(false);
 
   protected readonly formPass = this.fb.nonNullable.group({
     passwordActual: ['', Validators.required],
@@ -114,20 +116,52 @@ export class Ajustes implements OnInit {
   protected editarMedio(m: MedioPago | null): void {
     this.medioId = m?.idMedioPago ?? null;
     this.medioNombre = m?.nombre ?? '';
+    this.medioNumeroCuenta = m?.numeroCuenta ?? '';
+  }
+
+  protected medioActual(): MedioPago | undefined {
+    return this.medios().find((m) => m.idMedioPago === this.medioId);
   }
 
   protected guardarMedio(): void {
-    if (!this.medioNombre.trim()) {
-      this.toast.info('El nombre es obligatorio.');
+    if (!this.medioNombre.trim() || this.medioNombre.trim().length > 40 || this.medioNumeroCuenta.trim().length > 40) {
+      this.toast.info('El nombre es obligatorio (máx. 40 caracteres) y el número de cuenta admite hasta 40.');
       return;
     }
-    this.pagos.guardarMedio(this.medioId, this.medioNombre.trim().toUpperCase()).subscribe({
+    this.guardandoMedio.set(true);
+    this.pagos.guardarMedio(this.medioId, {
+      nombre: this.medioNombre.trim().toUpperCase(),
+      numeroCuenta: this.medioNumeroCuenta.trim() || null,
+    }).subscribe({
       next: () => {
+        this.guardandoMedio.set(false);
         this.toast.exito('Medio de pago guardado.');
         this.editarMedio(null);
         this.cargarMedios();
       },
-      error: (e) => this.toast.error(e, 'No se pudo guardar el medio de pago'),
+      error: (e) => { this.guardandoMedio.set(false); this.toast.error(e, 'No se pudo guardar el medio de pago'); },
+    });
+  }
+
+  protected elegirQr(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo || !this.medioId) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type) || archivo.size > 5 * 1024 * 1024) {
+      this.toast.info('El QR debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
+      return;
+    }
+    this.pagos.subirQr(this.medioId, archivo).subscribe({
+      next: () => { this.toast.exito('QR actualizado.'); this.cargarMedios(); },
+      error: (e) => this.toast.error(e, 'No se pudo subir el QR'),
+    });
+  }
+
+  protected eliminarQr(m: MedioPago): void {
+    this.pagos.eliminarQr(m.idMedioPago).subscribe({
+      next: () => { this.toast.exito('QR eliminado.'); this.cargarMedios(); },
+      error: (e) => this.toast.error(e, 'No se pudo eliminar el QR'),
     });
   }
 

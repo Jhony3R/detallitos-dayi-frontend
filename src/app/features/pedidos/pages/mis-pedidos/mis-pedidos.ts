@@ -93,6 +93,17 @@ export class MisPedidos {
   protected readonly tieneAdelanto = computed(() => this.pagos().some((p) => p.tipoPago === 'ADELANTO'));
   protected readonly totalPagado = computed(() => this.pagos().reduce((s, p) => s + p.monto, 0));
 
+  protected medioElegido(): MedioPago | undefined {
+    return this.medios().find((m) => m.idMedioPago === this.idMedio);
+  }
+  protected esMedioQr(nombre: string): boolean {
+    const n = nombre.toUpperCase();
+    return n.includes('YAPE') || n.includes('PLIN');
+  }
+  protected esCuentaBcp(nombre: string): boolean {
+    return nombre.toUpperCase().includes('CUENTA BCP');
+  }
+
   protected readonly linea = computed<PasoLinea[]>(() => {
     const p = this.detalle();
     if (!p) {
