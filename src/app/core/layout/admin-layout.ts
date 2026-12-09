@@ -30,10 +30,12 @@ export class AdminLayout implements OnInit {
 
   protected readonly enlaces: EnlaceMenu[] = [
     { ruta: '/admin/pedidos', texto: 'Pedidos', icono: 'receipt_long' },
+    { ruta: '/admin/pedidos/cancelaciones', texto: 'Cancelaciones', icono: 'assignment_return' },
     { ruta: '/admin/inventario', texto: 'Inventario y stock', icono: 'inventory_2' },
     { ruta: '/admin/delivery', texto: 'Delivery', icono: 'local_shipping' },
     { ruta: '/admin/repartidores', texto: 'Repartidores', icono: 'two_wheeler' },
     { ruta: '/admin/clientes', texto: 'Clientes', icono: 'group' },
+    { ruta: '/admin/legal', texto: 'Términos y reclamos', icono: 'policy' },
     { ruta: '/admin/auditoria', texto: 'Auditoría', icono: 'manage_search' },
     { ruta: '/admin/catalogo', texto: 'Catálogo y recetas', icono: 'menu_book' },
     { ruta: '/admin/ajustes', texto: 'Ajustes', icono: 'settings' },

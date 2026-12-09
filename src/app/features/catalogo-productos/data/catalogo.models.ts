@@ -56,8 +56,17 @@ export interface ProductoDetalle {
   precio: number;
   categoriaProducto: Categoria;
   disponible: boolean;
+  cantidadMaximaPedido?: number | null;
   productoImagen: ProductoImagen[];
   productoColor: Color[];
+}
+
+export function maximoPedidoProducto(producto: Pick<ProductoDetalle, 'disponible' | 'cantidadMaximaPedido'>): number {
+  if (!producto.disponible) {
+    return 0;
+  }
+  const maximo = producto.cantidadMaximaPedido;
+  return typeof maximo === 'number' && Number.isFinite(maximo) && maximo >= 0 ? Math.floor(maximo) : 1;
 }
 
 /** Producto completo para la administradora. */

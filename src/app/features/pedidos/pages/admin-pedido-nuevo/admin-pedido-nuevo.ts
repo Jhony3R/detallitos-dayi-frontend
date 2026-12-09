@@ -12,10 +12,12 @@ import { Cliente } from '../../../clientes/data/clientes.models';
 import { ClientesService } from '../../../clientes/data/clientes.service';
 import { DetallePedidoRequest } from '../../data/pedidos.models';
 import { PedidosService } from '../../data/pedidos.service';
+import { LegalService, Terminos } from '../../../legal/data/legal.service';
 
 interface Linea {
   producto: ProductoAdmin;
   cantidad: number;
+  numeroRosas: number | null;
   idColor: number | null;
   complementos: Complemento[];
   especificaciones: string;
@@ -33,6 +35,7 @@ export class AdminPedidoNuevo implements OnInit {
   private readonly pedidosApi = inject(PedidosService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly legal = inject(LegalService);
 
   protected readonly clientes = signal<Cliente[]>([]);
   protected readonly productos = signal<ProductoAdmin[]>([]);
@@ -40,6 +43,7 @@ export class AdminPedidoNuevo implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly guardando = signal(false);
+  protected readonly terminos = signal<Terminos | null>(null);
 
   protected readonly busquedaCliente = signal('');
   protected readonly idCliente = signal<number | null>(null);
@@ -52,6 +56,7 @@ export class AdminPedidoNuevo implements OnInit {
   protected idColor: number | null = null;
   protected readonly elegidos = signal<Set<number>>(new Set());
   protected especificaciones = '';
+  protected numeroRosas: number | null = null;
 
   protected readonly clientesFiltrados = computed(() => {
     const t = this.busquedaCliente().trim().toLowerCase();
@@ -75,11 +80,13 @@ export class AdminPedidoNuevo implements OnInit {
       clientes: this.clientesApi.listar(),
       productos: this.productosApi.buscar({ activo: true, size: 50 }),
       complementos: this.productosApi.complementos(),
+      terminos: this.legal.terminosVigentes(),
     }).subscribe({
       next: (r) => {
         this.clientes.set(r.clientes);
         this.productos.set(r.productos.contenido);
         this.complementos.set(r.complementos.filter((c) => c.activo));
+        this.terminos.set(r.terminos);
         this.cargando.set(false);
       },
       error: (e) => {
@@ -92,6 +99,12 @@ export class AdminPedidoNuevo implements OnInit {
   protected productoSeleccionado(): ProductoAdmin | null {
     return this.productos().find((p) => p.idProducto === this.idProducto) ?? null;
   }
+
+  protected maximoCantidad(producto: ProductoAdmin): number {
+    return producto.stockDisponible ?? (producto.disponible ? 99 : 0);
+  }
+
+  protected esRamoRosas(nombre: string): boolean { return /ramo.*rosa|rosa.*ramo/i.test(nombre); }
 
   protected alternar(id: number): void {
     this.elegidos.update((s) => {
@@ -107,19 +120,28 @@ export class AdminPedidoNuevo implements OnInit {
 
   protected agregarLinea(): void {
     const producto = this.productoSeleccionado();
-    if (!producto || this.cantidad < 1) {
+    if (!producto || !producto.disponible || !Number.isInteger(this.cantidad) || this.cantidad < 1) {
       this.toast.info('Elige un producto y una cantidad válida.');
+      return;
+    }
+    const cantidadExistente = this.lineas()
+      .filter((linea) => linea.producto.idProducto === producto.idProducto)
+      .reduce((total, linea) => total + linea.cantidad, 0);
+    if (cantidadExistente + this.cantidad > this.maximoCantidad(producto)) {
+      this.toast.info(`La cantidad total supera el stock disponible de ${producto.nombre}.`);
       return;
     }
     if (producto.productoColor.length > 0 && !this.idColor) {
       this.toast.info('Elige el color del producto.');
       return;
     }
+    if (this.esRamoRosas(producto.nombre) && (!this.numeroRosas || !Number.isInteger(this.numeroRosas) || this.numeroRosas < 1 || this.numeroRosas > 999)) { this.toast.info('Indica entre 1 y 999 rosas para el ramo.'); return; }
     this.lineas.update((l) => [
       ...l,
       {
         producto,
         cantidad: Math.floor(this.cantidad),
+        numeroRosas: this.esRamoRosas(producto.nombre) ? this.numeroRosas : null,
         idColor: this.idColor,
         complementos: this.complementos().filter((c) => this.elegidos().has(c.idComplemento)),
         especificaciones: this.especificaciones.trim(),
@@ -130,6 +152,7 @@ export class AdminPedidoNuevo implements OnInit {
     this.idColor = null;
     this.elegidos.set(new Set());
     this.especificaciones = '';
+    this.numeroRosas = null;
   }
 
   protected quitarLinea(i: number): void {
@@ -137,7 +160,7 @@ export class AdminPedidoNuevo implements OnInit {
   }
 
   protected subtotal(l: Linea): number {
-    return l.producto.precio * l.cantidad + l.complementos.reduce((s, c) => s + c.precio * l.cantidad, 0);
+    return (l.numeroRosas ? 5 * l.numeroRosas : l.producto.precio) * l.cantidad + l.complementos.reduce((s, c) => s + c.precio * l.cantidad, 0);
   }
 
   protected nombreColor(l: Linea): string | null {
@@ -153,13 +176,14 @@ export class AdminPedidoNuevo implements OnInit {
     const detalles: DetallePedidoRequest[] = this.lineas().map((l) => ({
       idProducto: l.producto.idProducto,
       cantidad: l.cantidad,
+      ...(l.numeroRosas ? { numeroRosas: l.numeroRosas } : {}),
       caracteristicas: null,
       complementos: l.complementos.map((c) => ({ idComplemento: c.idComplemento, cantidad: l.cantidad })),
       personalizacion:
         l.idColor || l.especificaciones ? { idColor: l.idColor, especificaciones: l.especificaciones || null } : null,
     }));
     this.guardando.set(true);
-    this.pedidosApi.crear({ idCliente, observaciones: this.observaciones.trim() || null, detalles }).subscribe({
+    this.pedidosApi.crear({ idCliente, observaciones: this.observaciones.trim() || null, detalles, versionTerminosAceptada: this.terminos()?.version ?? '' }).subscribe({
       next: (p) => {
         this.toast.exito(`Pedido ${p.codigoPedido} registrado. Ahora registra el adelanto y programa la entrega.`);
         void this.router.navigate(['/admin/pedidos', p.idPedido]);

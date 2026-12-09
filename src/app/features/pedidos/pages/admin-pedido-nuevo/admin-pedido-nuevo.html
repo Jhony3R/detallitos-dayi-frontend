@@ -47,17 +47,18 @@
             <select id="prod" class="campo" [(ngModel)]="idProducto" (ngModelChange)="idColor = null">
               <option [ngValue]="null">Elegir…</option>
               @for (p of productos(); track p.idProducto) {
-                <option [ngValue]="p.idProducto">{{ p.nombre }} — {{ p.precio | soles }}{{ p.disponible ? '' : ' (sin stock)' }}</option>
+                <option [ngValue]="p.idProducto" [disabled]="!p.disponible">{{ p.nombre }} — {{ p.precio | soles }}{{ p.disponible ? '' : ' (sin stock)' }}</option>
               }
             </select>
           </div>
           <div>
             <label class="etiqueta" for="cant">Cantidad</label>
-            <input id="cant" type="number" min="1" max="99" class="campo" [(ngModel)]="cantidad" />
+            <input id="cant" type="number" min="1" [max]="productoSeleccionado() ? maximoCantidad(productoSeleccionado()!) : 99" step="1" class="campo" [(ngModel)]="cantidad" />
           </div>
         </div>
 
         @if (productoSeleccionado(); as ps) {
+          @if (esRamoRosas(ps.nombre)) { <label class="mt-4 block max-w-48"><span class="etiqueta">Número de rosas (S/ 5 c/u) *</span><input class="campo" type="number" min="1" max="999" step="1" [(ngModel)]="numeroRosas" /></label> }
           @if (ps.productoColor.length > 0) {
             <p class="etiqueta mt-4">Color</p>
             <div class="flex flex-wrap gap-2">

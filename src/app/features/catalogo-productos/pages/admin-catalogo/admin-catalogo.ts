@@ -4,6 +4,7 @@ import { catchError, Observable, of } from 'rxjs';
 import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { Modal } from '../../../../shared/ui/modal';
 import { Insumo } from '../../../inventario/data/inventario.models';
@@ -27,7 +28,7 @@ interface Edicion {
 /** Catálogo y recetas: productos, categorías, colores y complementos (R2.1–R2.3). */
 @Component({
   selector: 'app-admin-catalogo',
-  imports: [FormsModule, SolesPipe, EstadoVacio, Modal, FichaProducto],
+  imports: [FormsModule, SolesPipe, EstadoVacio, Modal, FichaProducto, ApiAssetDirective],
   templateUrl: './admin-catalogo.html',
 })
 export class AdminCatalogo implements OnInit {
@@ -130,6 +131,14 @@ export class AdminCatalogo implements OnInit {
     const e = this.edicion();
     if (!e || !e.nombre.trim()) {
       this.toast.info('El nombre es obligatorio.');
+      return;
+    }
+    if (e.tipo === 'complemento' && (!Number.isFinite(e.precio) || e.precio < 0)) {
+      this.toast.info('El precio del complemento debe ser un número igual o mayor que cero.');
+      return;
+    }
+    if (e.tipo === 'color' && e.codigoHex && !/^#[0-9A-Fa-f]{6}$/.test(e.codigoHex)) {
+      this.toast.info('El código de color debe tener el formato #RRGGBB.');
       return;
     }
     const nombre = e.nombre.trim();

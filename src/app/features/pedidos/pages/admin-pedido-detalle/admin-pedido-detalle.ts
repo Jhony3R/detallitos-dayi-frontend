@@ -7,6 +7,7 @@ import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { ahoraIsoLocal, HORAS_ENTREGA, horaParaApi, hoyIso, sumarDias } from '../../../../core/util/fechas';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Cliente } from '../../../clientes/data/clientes.models';
@@ -31,6 +32,7 @@ import { PedidosService } from '../../data/pedidos.service';
     RouterLink,
     DatePipe,
     SolesPipe,
+    ApiAssetDirective,
     EstadoVacio,
     InsigniaEstado,
     CambiarEstadoPedido,
@@ -66,7 +68,10 @@ export class AdminPedidoDetalle implements OnInit {
   protected readonly cambiandoEstado = signal(false);
   protected readonly guardandoPago = signal(false);
   protected readonly guardandoEntrega = signal(false);
+  protected modalidad: 'DOMICILIO' | 'PUNTO_ACORDADO' = 'DOMICILIO';
   protected readonly subiendo = signal<number | null>(null);
+  protected motivoCancelacion = '';
+  protected cancelandoPedido = signal(false);
 
   protected readonly tieneAdelanto = computed(() => this.pagos().some((p) => p.tipoPago === 'ADELANTO'));
   protected readonly pagado = computed(() => this.pagos().reduce((s, p) => s + p.monto, 0));
@@ -87,9 +92,10 @@ export class AdminPedidoDetalle implements OnInit {
   });
 
   protected readonly formEntrega = this.fb.nonNullable.group({
-    idDireccionCliente: [0, Validators.min(1)],
+    idDireccionCliente: [0],
+    puntoEntrega: ['', Validators.maxLength(255)],
     fechaEntrega: [sumarDias(hoyIso(), 1), Validators.required],
-    horaAproximada: ['10:00', Validators.required],
+    horaAproximada: ['13:00', Validators.required],
     idRepartidor: [0],
     observaciones: ['', Validators.maxLength(255)],
   });
@@ -199,7 +205,13 @@ export class AdminPedidoDetalle implements OnInit {
   protected programarEntrega(): void {
     const p = this.pedido();
     const v = this.formEntrega.getRawValue();
-    if (!p || this.formEntrega.invalid || !v.idDireccionCliente || v.fechaEntrega < this.hoy) {
+    if (
+      !p ||
+      this.formEntrega.invalid ||
+      (this.modalidad === 'DOMICILIO' && !v.idDireccionCliente) ||
+      (this.modalidad === 'PUNTO_ACORDADO' && !v.puntoEntrega.trim()) ||
+      v.fechaEntrega < this.hoy
+    ) {
       this.formEntrega.markAllAsTouched();
       this.toast.info('Elige la dirección y una fecha desde hoy.');
       return;
@@ -208,7 +220,9 @@ export class AdminPedidoDetalle implements OnInit {
     this.entregasApi
       .crear({
         idPedido: p.idPedido,
-        idDireccionCliente: v.idDireccionCliente,
+        modalidad: this.modalidad,
+        idDireccionCliente: this.modalidad === 'DOMICILIO' ? v.idDireccionCliente : null,
+        puntoEntrega: this.modalidad === 'PUNTO_ACORDADO' ? v.puntoEntrega.trim() : null,
         fechaEntrega: v.fechaEntrega,
         horaAproximada: horaParaApi(v.horaAproximada),
         idRepartidor: v.idRepartidor || null,
@@ -225,6 +239,13 @@ export class AdminPedidoDetalle implements OnInit {
           this.toast.error(e, 'No se pudo programar la entrega');
         },
       });
+  }
+
+  protected cancelarPorNegocio(): void {
+    const p=this.pedido(); const motivo=this.motivoCancelacion.trim();
+    if(!p||!motivo)return;
+    this.cancelandoPedido.set(true);
+    this.pedidosApi.cancelarPorNegocio(p.idPedido,motivo).subscribe({next:()=>{this.cancelandoPedido.set(false);this.motivoCancelacion='';this.toast.exito('Cancelación registrada. Revisa el reembolso en Cancelaciones.');this.cargar();},error:e=>{this.cancelandoPedido.set(false);this.toast.error(e,'No se pudo registrar la cancelación')}});
   }
 
   protected estadoCambiado(p: Pedido): void {

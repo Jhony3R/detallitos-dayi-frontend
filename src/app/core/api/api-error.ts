@@ -5,7 +5,7 @@ import { ErrorApi } from '../../shared/models/comun.models';
 export function mensajeError(err: unknown, porDefecto = 'Ocurrió un error inesperado'): string {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 0) {
-      return 'No se pudo conectar con el servidor. Verifica que el backend esté encendido.';
+      return 'No se pudo conectar con el servidor. Verifica que el backend esté encendido y que CORS permita este sitio.';
     }
     const cuerpo = err.error as ErrorApi | string | null;
     if (cuerpo && typeof cuerpo === 'object') {

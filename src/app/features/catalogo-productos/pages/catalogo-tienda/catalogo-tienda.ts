@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { mensajeError } from '../../../../core/api/api-error';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { Categoria, OrdenCatalogo, ProductoResumen } from '../../data/catalogo.models';
 import { CatalogoService } from '../../data/catalogo.service';
@@ -10,7 +11,7 @@ import { CatalogoService } from '../../data/catalogo.service';
 /** Catálogo público con filtros por categoría, precio y texto (R2.1, R2.2). */
 @Component({
   selector: 'app-catalogo-tienda',
-  imports: [FormsModule, RouterLink, SolesPipe, EstadoVacio],
+  imports: [FormsModule, RouterLink, SolesPipe, EstadoVacio, ApiAssetDirective],
   templateUrl: './catalogo-tienda.html',
 })
 export class CatalogoTienda implements OnInit {

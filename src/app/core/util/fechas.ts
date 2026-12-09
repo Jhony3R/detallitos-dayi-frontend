@@ -29,7 +29,7 @@ export function horaCorta(hora: string | null | undefined): string {
 }
 
 /** Horas sugeridas para la entrega (cada 30 min entre 08:00 y 20:00). */
-export const HORAS_ENTREGA: string[] = Array.from({ length: 25 }, (_, i) => {
-  const minutos = 8 * 60 + i * 30;
+export const HORAS_ENTREGA: string[] = Array.from({ length: 3 }, (_, i) => {
+  const minutos = 13 * 60 + i * 30;
   return `${dos(Math.floor(minutos / 60))}:${dos(minutos % 60)}`;
 });

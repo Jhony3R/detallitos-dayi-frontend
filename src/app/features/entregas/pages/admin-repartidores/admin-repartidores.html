@@ -49,26 +49,27 @@
       <form [formGroup]="form" (ngSubmit)="guardar()" class="grid grid-cols-2 gap-4">
         <div class="col-span-2">
           <label class="etiqueta" for="rnom">Nombres *</label>
-          <input id="rnom" class="campo" formControlName="nombres" />
-          @if (invalido('nombres')) { <p class="campo-error">Obligatorio.</p> }
+          <input id="rnom" class="campo" filtroCaracteres="nombre" maxlength="100" formControlName="nombres" />
+          @if (invalido('nombres')) { <p class="campo-error">Ingresa nombres válidos usando letras, espacios, apóstrofes o guiones.</p> }
         </div>
         <div>
           <label class="etiqueta" for="rapp">Apellido paterno *</label>
-          <input id="rapp" class="campo" formControlName="apellidoPaterno" />
-          @if (invalido('apellidoPaterno')) { <p class="campo-error">Obligatorio.</p> }
+          <input id="rapp" class="campo" filtroCaracteres="nombre" maxlength="60" formControlName="apellidoPaterno" />
+          @if (invalido('apellidoPaterno')) { <p class="campo-error">Ingresa un apellido válido.</p> }
         </div>
         <div>
           <label class="etiqueta" for="rapm">Apellido materno</label>
-          <input id="rapm" class="campo" formControlName="apellidoMaterno" />
+          <input id="rapm" class="campo" filtroCaracteres="nombre" maxlength="60" formControlName="apellidoMaterno" />
         </div>
         <div>
           <label class="etiqueta" for="rtel">Teléfono / WhatsApp *</label>
-          <input id="rtel" class="campo" formControlName="telefono" inputmode="tel" />
-          @if (invalido('telefono')) { <p class="campo-error">Número válido de 9 dígitos.</p> }
+          <input id="rtel" type="tel" class="campo" filtroCaracteres="telefono" maxlength="12" formControlName="telefono" inputmode="tel" />
+          @if (invalido('telefono')) { <p class="campo-error">Ingresa 9 dígitos o +51 seguido de 9 dígitos.</p> }
         </div>
         <div>
           <label class="etiqueta" for="rcor">Correo</label>
-          <input id="rcor" type="email" class="campo" formControlName="correo" />
+          <input id="rcor" type="email" class="campo" maxlength="120" formControlName="correo" />
+          @if (invalido('correo')) { <p class="campo-error">Ingresa un correo válido.</p> }
         </div>
         <div class="col-span-2 flex justify-end gap-2">
           <button type="button" class="btn-secundario" (click)="creando.set(false)">Cancelar</button>

@@ -124,10 +124,10 @@
   <app-modal [titulo]="f.id ? 'Editar cliente' : 'Nuevo cliente'" sobretitulo="Clientes" ancho="amplio" (cerrar)="formulario.set(null)">
     <form (ngSubmit)="guardar()" class="space-y-5">
       <div class="grid gap-4 sm:grid-cols-3">
-        <div><label class="etiqueta" for="cnom">Nombres *</label><input id="cnom" class="campo" name="nombres" [(ngModel)]="f.nombres" maxlength="100" /></div>
-        <div><label class="etiqueta" for="capp">Apellido paterno *</label><input id="capp" class="campo" name="app" [(ngModel)]="f.apellidoPaterno" maxlength="60" /></div>
-        <div><label class="etiqueta" for="capm">Apellido materno</label><input id="capm" class="campo" name="apm" [(ngModel)]="f.apellidoMaterno" maxlength="60" /></div>
-        <div><label class="etiqueta" for="ctel">Teléfono / WhatsApp *</label><input id="ctel" class="campo" name="tel" [(ngModel)]="f.telefono" maxlength="15" inputmode="tel" /></div>
+        <div><label class="etiqueta" for="cnom">Nombres *</label><input id="cnom" class="campo" filtroCaracteres="nombre" name="nombres" [(ngModel)]="f.nombres" maxlength="100" /></div>
+        <div><label class="etiqueta" for="capp">Apellido paterno *</label><input id="capp" class="campo" filtroCaracteres="nombre" name="app" [(ngModel)]="f.apellidoPaterno" maxlength="60" /></div>
+        <div><label class="etiqueta" for="capm">Apellido materno</label><input id="capm" class="campo" filtroCaracteres="nombre" name="apm" [(ngModel)]="f.apellidoMaterno" maxlength="60" /></div>
+        <div><label class="etiqueta" for="ctel">Teléfono / WhatsApp *</label><input id="ctel" type="tel" class="campo" filtroCaracteres="telefono" name="tel" [(ngModel)]="f.telefono" maxlength="12" inputmode="tel" /></div>
         <div class="sm:col-span-2"><label class="etiqueta" for="ccor">Correo</label><input id="ccor" type="email" class="campo" name="correo" [(ngModel)]="f.correo" maxlength="120" /></div>
       </div>
       @if (f.id) {
@@ -144,6 +144,8 @@
             <div class="grid gap-2 rounded-xl border border-borde-suave p-3 sm:grid-cols-[1fr_1fr_auto]">
               <input class="campo" [name]="'dir' + i" [(ngModel)]="d.direccion" maxlength="255" placeholder="Dirección" />
               <input class="campo" [name]="'ref' + i" [(ngModel)]="d.referencia" maxlength="255" placeholder="Referencia" />
+              <select class="campo" [name]="'distrito' + i" [(ngModel)]="d.distrito"><option value="">Distrito</option><option>Ayacucho</option><option>San Juan Bautista</option><option>Carmen Alto</option><option>Jesús Nazareno</option><option>Andrés Avelino Cáceres Dorregaray</option></select>
+              <div class="sm:col-span-2"><app-selector-mapa [latitud]="d.latitud" [longitud]="d.longitud" (coordenadas)="actualizarCoordenadas(d, $event)" /></div>
               <div class="flex items-center gap-2">
                 <label class="flex items-center gap-1 text-xs whitespace-nowrap">
                   <input type="radio" class="accent-primario" [name]="'principal'" [checked]="d.esPrincipal" (change)="marcarPrincipal(f, i)" /> Principal

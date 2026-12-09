@@ -7,13 +7,14 @@ import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { HORAS_ENTREGA, horaCorta, horaParaApi, hoyIso, sumarDias } from '../../../../core/util/fechas';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { InsigniaEstado } from '../../../../shared/ui/insignia-estado';
 import { Cliente } from '../../../clientes/data/clientes.models';
 import { Entrega } from '../../../entregas/data/entregas.models';
 import { MedioPago, Pago } from '../../../pagos/data/pagos.models';
 import { CuentaClienteService } from '../../data/cuenta-cliente.service';
-import { FLUJO_PEDIDO, HistorialEstado, Pedido } from '../../data/pedidos.models';
+import { CancelacionPedido, FLUJO_PEDIDO, HistorialEstado, Pedido } from '../../data/pedidos.models';
 
 type Filtro = 'todos' | 'proceso' | 'entregados';
 
@@ -36,7 +37,7 @@ const TITULOS: Record<string, { titulo: string; icono: string }> = {
 /** "Mis pedidos": historial y seguimiento del cliente (R3.5, R3.6). */
 @Component({
   selector: 'app-mis-pedidos',
-  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado],
+  imports: [FormsModule, RouterLink, DatePipe, SolesPipe, EstadoVacio, InsigniaEstado, ApiAssetDirective],
   templateUrl: './mis-pedidos.html',
 })
 export class MisPedidos {
@@ -50,6 +51,7 @@ export class MisPedidos {
   protected readonly horas = HORAS_ENTREGA;
   protected readonly hoy = hoyIso();
   protected readonly horaCorta = horaCorta;
+  protected readonly distritosEntrega = ['Ayacucho', 'San Juan Bautista', 'Carmen Alto', 'Jesús Nazareno', 'Andrés Avelino Cáceres Dorregaray'];
 
   protected readonly pedidos = signal<Pedido[]>([]);
   protected readonly cargando = signal(true);
@@ -60,6 +62,8 @@ export class MisPedidos {
   protected readonly historial = signal<HistorialEstado[]>([]);
   protected readonly pagos = signal<Pago[]>([]);
   protected readonly entrega = signal<Entrega | null>(null);
+  protected readonly cancelacion = signal<CancelacionPedido | null>(null);
+  protected motivoCancelacion = '';
   protected readonly cargandoDetalle = signal(false);
 
   // Completar pasos pendientes
@@ -69,8 +73,11 @@ export class MisPedidos {
   protected idMedio: number | null = null;
   protected numeroOperacion = '';
   protected idDireccion: number | null = null;
+  protected modalidadEntrega: 'DOMICILIO' | 'PUNTO_ACORDADO' = 'DOMICILIO';
+  protected puntoEntrega = '';
+  protected observacionesEntrega = '';
   protected fechaEntrega = sumarDias(hoyIso(), 1);
-  protected horaEntrega = '10:00';
+  protected horaEntrega = '13:00';
 
   protected readonly filtrados = computed(() => {
     const f = this.filtro();
@@ -156,12 +163,15 @@ export class MisPedidos {
       pagos: this.cuenta.pagos(id).pipe(catchError(() => of([] as Pago[]))),
       // 404 si aún no se programó la entrega
       entrega: this.cuenta.entrega(id).pipe(catchError(() => of(null))),
+      cancelacion: this.cuenta.cancelacion(id).pipe(catchError(() => of(null))),
     }).subscribe({
       next: (r) => {
         this.detalle.set(r.pedido);
+        this.pedidos.update((lista) => lista.map((p) => p.idPedido === r.pedido.idPedido ? r.pedido : p));
         this.historial.set(r.historial);
         this.pagos.set(r.pagos);
         this.entrega.set(r.entrega);
+        this.cancelacion.set(r.cancelacion);
         this.cargandoDetalle.set(false);
         this.prepararPendientes(r.pedido, r.pagos, r.entrega);
       },
@@ -188,7 +198,8 @@ export class MisPedidos {
         next: ({ perfil, medios }) => {
           this.perfil.set(perfil);
           this.medios.set(medios.filter((m) => m.activo));
-          const principal = perfil.direcciones.find((d) => d.activo && d.esPrincipal) ?? perfil.direcciones.find((d) => d.activo);
+          const elegibles = perfil.direcciones.filter((d) => d.activo && this.distritosEntrega.includes(d.distrito ?? ''));
+          const principal = elegibles.find((d) => d.esPrincipal) ?? elegibles[0];
           this.idDireccion = principal?.idDireccionCliente ?? null;
         },
         error: () => undefined,
@@ -197,7 +208,7 @@ export class MisPedidos {
   }
 
   protected direccionesActivas() {
-    return (this.perfil()?.direcciones ?? []).filter((d) => d.activo);
+    return (this.perfil()?.direcciones ?? []).filter((d) => d.activo && this.distritosEntrega.includes(d.distrito ?? ''));
   }
 
   protected pagarAdelanto(): void {
@@ -231,17 +242,25 @@ export class MisPedidos {
 
   protected programarEntrega(): void {
     const p = this.detalle();
-    if (!p || !this.idDireccion || !this.fechaEntrega || this.fechaEntrega < this.hoy) {
-      this.toast.info('Elige la dirección y una fecha válida.');
+    if (
+      !p ||
+      (this.modalidadEntrega === 'DOMICILIO' && !this.direccionesActivas().some((d) => d.idDireccionCliente === this.idDireccion)) ||
+      (this.modalidadEntrega === 'PUNTO_ACORDADO' && !this.puntoEntrega.trim()) ||
+      !this.fechaEntrega ||
+      this.fechaEntrega < this.hoy
+    ) {
+      this.toast.info('Elige una dirección de un distrito admitido o indica un punto y selecciona una fecha válida.');
       return;
     }
     this.enviando.set(true);
     this.cuenta
       .programarEntrega(p.idPedido, {
-        idDireccionCliente: this.idDireccion,
+        modalidad: this.modalidadEntrega,
+        idDireccionCliente: this.modalidadEntrega === 'DOMICILIO' ? this.idDireccion : null,
+        puntoEntrega: this.modalidadEntrega === 'PUNTO_ACORDADO' ? this.puntoEntrega.trim() : null,
         fechaEntrega: this.fechaEntrega,
         horaAproximada: horaParaApi(this.horaEntrega),
-        observaciones: null,
+        observaciones: this.observacionesEntrega.trim() || null,
       })
       .subscribe({
         next: () => {
@@ -255,4 +274,30 @@ export class MisPedidos {
         },
       });
   }
+
+  protected aceptarCotizacion(): void {
+    const p = this.detalle();
+    if (!p) return;
+    this.enviando.set(true);
+    this.cuenta.aceptarCotizacion(p.idPedido).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.toast.exito('Cotización aceptada; el costo de envío se agregó al total del pedido.');
+        this.cargarDetalle(p.idPedido);
+      },
+      error: (e) => {
+        this.enviando.set(false);
+        this.toast.error(e, 'No se pudo aceptar la cotización');
+      },
+    });
+  }
+
+  protected solicitarCancelacion(): void {
+    const p=this.detalle(); const motivo=this.motivoCancelacion.trim();
+    if(!p||!motivo)return;
+    this.enviando.set(true);
+    this.cuenta.solicitarCancelacion(p.idPedido,motivo).subscribe({next:c=>{this.cancelacion.set(c);this.motivoCancelacion='';this.enviando.set(false);this.toast.exito('Solicitud de cancelación enviada.');},error:e=>{this.enviando.set(false);this.toast.error(e,'No se pudo enviar la solicitud')}});
+  }
+
+  protected seleccionarDireccionEntrega(id: number | null): void { this.idDireccion = id; }
 }

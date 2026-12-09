@@ -7,6 +7,8 @@ import {
   EntregaRequest,
   EstadoEntrega,
   FiltrosEntrega,
+  CotizacionEntregaRequest,
+  ConfirmarPuntoEntregaRequest,
   Notificacion,
   Repartidor,
 } from './entregas.models';
@@ -53,6 +55,11 @@ export class EntregasService {
     return this.http.patch<Entrega>(`/api/entrega/${id}/estado`, { idEstadoEntrega, observaciones });
   }
 
+  subirFotoArmado(id: number, archivo: File): Observable<Entrega> {
+    const datos = new FormData(); datos.append('archivo', archivo);
+    return this.http.post<Entrega>(`/api/entrega/${id}/foto-armado`, datos);
+  }
+
   reprogramar(
     id: number,
     fechaEntrega: string,
@@ -64,6 +71,15 @@ export class EntregasService {
       horaAproximada,
       observaciones,
     });
+  }
+
+  confirmarPunto(id: number, puntoEntrega: string): Observable<Entrega> {
+    const dto: ConfirmarPuntoEntregaRequest = { puntoEntrega };
+    return this.http.patch<Entrega>(`/api/entrega/${id}/confirmar-punto`, dto);
+  }
+
+  cotizar(id: number, dto: CotizacionEntregaRequest): Observable<Entrega> {
+    return this.http.patch<Entrega>(`/api/entrega/${id}/cotizacion`, dto);
   }
 
   estados(soloActivos = true): Observable<EstadoEntrega[]> {

@@ -4,13 +4,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { mensajeError } from '../../../../core/api/api-error';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ToastService } from '../../../../core/ui/toast.service';
+import { FiltroCaracteresDirective } from '../../../../shared/ui/filtro-caracteres.directive';
+import { PATRON_NOMBRE_PERSONA, PATRON_TELEFONO, PATRON_USUARIO } from '../../../../shared/validators/validacion-campos';
 
 type Modo = 'login' | 'registro';
 
 /** Pantalla "Acceso al sistema": iniciar sesión (todos) y crear cuenta (clientes, R0.3). */
 @Component({
   selector: 'app-acceso',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, FiltroCaracteresDirective],
   templateUrl: './acceso.html',
 })
 export class Acceso implements OnInit {
@@ -32,12 +34,12 @@ export class Acceso implements OnInit {
   });
 
   protected readonly registro = this.fb.nonNullable.group({
-    nombres: ['', [Validators.required, Validators.maxLength(100)]],
-    apellidoPaterno: ['', [Validators.required, Validators.maxLength(60)]],
-    apellidoMaterno: ['', Validators.maxLength(60)],
-    telefono: ['', [Validators.required, Validators.pattern(/^\+?[0-9]{9,14}$/)]],
+    nombres: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(PATRON_NOMBRE_PERSONA)]],
+    apellidoPaterno: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(PATRON_NOMBRE_PERSONA)]],
+    apellidoMaterno: ['', [Validators.maxLength(60), Validators.pattern(PATRON_NOMBRE_PERSONA)]],
+    telefono: ['', [Validators.required, Validators.pattern(PATRON_TELEFONO)]],
     correo: ['', [Validators.email, Validators.maxLength(120)]],
-    username: ['', [Validators.required, Validators.minLength(4), Validators.maxLength(50)]],
+    username: ['', [Validators.required, Validators.minLength(4), Validators.maxLength(50), Validators.pattern(PATRON_USUARIO)]],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
     confirmar: ['', Validators.required],
   });

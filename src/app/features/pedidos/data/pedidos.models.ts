@@ -43,6 +43,7 @@ export interface DetallePedido {
   idProducto: number;
   nombreProducto: string;
   cantidad: number;
+  numeroRosas: number | null;
   precioUnitario: number;
   caracteristicas: string | null;
   subtotal: number;
@@ -63,6 +64,17 @@ export interface Pedido {
   saldoPendiente: number;
   observaciones: string | null;
   detalles: DetallePedido[];
+  terminosVersionAceptada?: string;
+  terminosAceptadosEn?: string;
+  estadoCancelacion?: string | null;
+  montoReembolso?: number | null;
+}
+
+export interface CancelacionPedido {
+  idCancelacion: number; idPedido: number; codigoPedido: string; solicitadoPor: string; motivoSolicitud: string;
+  fechaSolicitud: string; estado: 'PENDIENTE' | 'REEMBOLSO_PENDIENTE' | 'CERRADA' | 'RECHAZADA';
+  montoReembolso: number | null; motivoDecision: string | null; fechaDecision: string | null;
+  reembolsoRealizadoEn: string | null; referenciaReembolso: string | null; observacionReembolso: string | null;
 }
 
 export interface HistorialEstado {
@@ -78,6 +90,7 @@ export interface HistorialEstado {
 export interface DetallePedidoRequest {
   idProducto: number;
   cantidad: number;
+  numeroRosas?: number | null;
   caracteristicas: string | null;
   complementos: { idComplemento: number; cantidad: number }[];
   personalizacion: { idColor: number | null; especificaciones: string | null } | null;
@@ -86,6 +99,7 @@ export interface DetallePedidoRequest {
 export interface PedidoRequest {
   idCliente: number;
   observaciones: string | null;
+  versionTerminosAceptada: string;
   detalles: DetallePedidoRequest[];
 }
 

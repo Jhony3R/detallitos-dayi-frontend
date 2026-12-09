@@ -4,10 +4,12 @@ import { Observable } from 'rxjs';
 import { Cliente, Direccion, DireccionRequest } from '../../clientes/data/clientes.models';
 import { Entrega } from '../../entregas/data/entregas.models';
 import { MedioPago, Pago, TipoPago } from '../../pagos/data/pagos.models';
-import { DetallePedidoRequest, HistorialEstado, ImagenReferencia, Pedido } from './pedidos.models';
+import { CancelacionPedido, DetallePedidoRequest, HistorialEstado, ImagenReferencia, Pedido } from './pedidos.models';
 
 export interface EntregaClienteRequest {
-  idDireccionCliente: number;
+  modalidad: 'DOMICILIO' | 'PUNTO_ACORDADO';
+  idDireccionCliente: number | null;
+  puntoEntrega: string | null;
   fechaEntrega: string;
   horaAproximada: string;
   observaciones: string | null;
@@ -22,14 +24,7 @@ export interface PagoClienteRequest {
   observaciones: string | null;
 }
 
-/**
- * Todo lo que hace el cliente con su cuenta (rol CLIENTE).
- *
- * PENDIENTE EN BACKEND: hoy SecurityConfig exige ADMIN para todo, así que estos endpoints
- * no existen todavía. El contrato completo está en BACKEND_PENDIENTE.md. Cada endpoint
- * toma el cliente del token JWT, nunca de la URL ni del cuerpo.
- * Si el grupo decide otras rutas, solo hay que cambiar este archivo.
- */
+/** Acciones de la cuenta del cliente; la identidad se obtiene del token, no de la URL ni del cuerpo. */
 @Injectable({ providedIn: 'root' })
 export class CuentaClienteService {
   private readonly http = inject(HttpClient);
@@ -55,8 +50,11 @@ export class CuentaClienteService {
     return this.http.get<Pedido>(`${this.base}/pedidos/${id}`);
   }
 
-  crearPedido(observaciones: string | null, detalles: DetallePedidoRequest[]): Observable<Pedido> {
-    return this.http.post<Pedido>(`${this.base}/pedidos`, { observaciones, detalles });
+  solicitarCancelacion(idPedido: number, motivo: string): Observable<CancelacionPedido> { return this.http.post<CancelacionPedido>(`${this.base}/pedidos/${idPedido}/cancelacion`, { motivo }); }
+  cancelacion(idPedido: number): Observable<CancelacionPedido> { return this.http.get<CancelacionPedido>(`${this.base}/pedidos/${idPedido}/cancelacion`); }
+
+  crearPedido(observaciones: string | null, detalles: DetallePedidoRequest[], versionTerminosAceptada: string): Observable<Pedido> {
+    return this.http.post<Pedido>(`${this.base}/pedidos`, { observaciones, detalles, versionTerminosAceptada });
   }
 
   historial(idPedido: number): Observable<HistorialEstado[]> {
@@ -77,6 +75,10 @@ export class CuentaClienteService {
 
   programarEntrega(idPedido: number, dto: EntregaClienteRequest): Observable<Entrega> {
     return this.http.post<Entrega>(`${this.base}/pedidos/${idPedido}/entrega`, dto);
+  }
+
+  aceptarCotizacion(idPedido: number): Observable<Entrega> {
+    return this.http.patch<Entrega>(`${this.base}/pedidos/${idPedido}/entrega/aceptar-cotizacion`, {});
   }
 
   subirComprobante(archivo: File): Observable<{ ruta: string }> {

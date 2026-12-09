@@ -4,8 +4,10 @@ export interface Direccion {
   idDireccionCliente: number;
   direccion: string;
   referencia: string | null;
+  distrito: string | null;
   latitud: number | null;
   longitud: number | null;
+  ubicacionVerificada?: boolean;
   esPrincipal: boolean;
   activo: boolean;
 }
@@ -13,6 +15,8 @@ export interface Direccion {
 export interface DireccionRequest {
   direccion: string;
   referencia: string | null;
+  distrito: string;
+  ubicacionVerificada?: boolean;
   latitud: number | null;
   longitud: number | null;
   esPrincipal: boolean;

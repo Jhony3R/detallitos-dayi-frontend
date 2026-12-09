@@ -5,9 +5,10 @@ import { forkJoin } from 'rxjs';
 import { mensajeError } from '../../../../core/api/api-error';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
+import { ApiAssetDirective } from '../../../../shared/ui/api-asset.directive';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
 import { CarritoService } from '../../../pedidos/data/carrito.service';
-import { Color, ComplementoPublico, ProductoDetalle } from '../../data/catalogo.models';
+import { Color, ComplementoPublico, maximoPedidoProducto, ProductoDetalle } from '../../data/catalogo.models';
 import { CatalogoService } from '../../data/catalogo.service';
 
 const TAMANO_MAXIMO = 5 * 1024 * 1024;
@@ -21,7 +22,7 @@ export const MAX_ESPECIFICACIONES = 500;
  */
 @Component({
   selector: 'app-personalizar',
-  imports: [FormsModule, RouterLink, SolesPipe, EstadoVacio],
+  imports: [FormsModule, RouterLink, SolesPipe, EstadoVacio, ApiAssetDirective],
   templateUrl: './personalizar.html',
 })
 export class Personalizar implements OnInit {
@@ -42,6 +43,14 @@ export class Personalizar implements OnInit {
   protected readonly paso = signal<1 | 2>(1);
   protected readonly imagenActiva = signal(0);
   protected readonly cantidad = signal(1);
+  protected readonly maximoDisponible = computed(() => {
+    const p = this.producto();
+    return p ? maximoPedidoProducto(p) : 0;
+  });
+  protected readonly stockExactoDisponible = computed(() => {
+    const maximo = this.producto()?.cantidadMaximaPedido;
+    return typeof maximo === 'number' && Number.isFinite(maximo) && maximo >= 0;
+  });
   protected readonly color = signal<Color | null>(null);
   protected readonly elegidos = signal<Set<number>>(new Set());
   protected readonly especificaciones = signal('');
@@ -99,7 +108,11 @@ export class Personalizar implements OnInit {
   }
 
   protected cambiarCantidad(delta: number): void {
-    this.cantidad.update((n) => Math.max(1, Math.min(99, n + delta)));
+    const maximo = this.maximoDisponible();
+    if (maximo < 1) {
+      return;
+    }
+    this.cantidad.update((n) => Math.max(1, Math.min(maximo, n + delta)));
   }
 
   protected alternarComplemento(id: number): void {
@@ -163,15 +176,21 @@ export class Personalizar implements OnInit {
     if (!p) {
       return;
     }
+    const maximo = this.maximoDisponible();
+    if (maximo < 1 || this.cantidad() > maximo) {
+      this.toast.info('La cantidad solicitada supera el stock disponible.');
+      return;
+    }
     const color = this.color();
     const archivo = this.archivo();
-    this.carrito.agregar(
+    const agregado = this.carrito.agregar(
       {
         idProducto: p.idProducto,
         nombre: p.nombre,
         imagen: this.imagenes()[0]?.urlImagen ?? null,
         precioUnitario: p.precio,
         cantidad: this.cantidad(),
+        cantidadMaximaPedido: maximo,
         idColor: color?.idColor ?? null,
         nombreColor: color?.nombre ?? null,
         codigoHexColor: color?.codigoHex ?? null,
@@ -185,6 +204,10 @@ export class Personalizar implements OnInit {
       },
       archivo,
     );
+    if (!agregado) {
+      this.toast.info('La cantidad acumulada de este producto supera el stock disponible.');
+      return;
+    }
     this.toast.exito(`${p.nombre} se agregó a tu carrito.`);
     void this.router.navigateByUrl('/carrito');
   }

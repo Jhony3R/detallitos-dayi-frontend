@@ -7,11 +7,14 @@ import { ToastService } from '../../../../core/ui/toast.service';
 import { HORAS_ENTREGA, horaParaApi, hoyIso, sumarDias } from '../../../../core/util/fechas';
 import { SolesPipe } from '../../../../shared/pipes/soles.pipe';
 import { EstadoVacio } from '../../../../shared/ui/estado-vacio';
+import { CatalogoService } from '../../../catalogo-productos/data/catalogo.service';
+import { maximoPedidoProducto } from '../../../catalogo-productos/data/catalogo.models';
 import { Cliente, Direccion } from '../../../clientes/data/clientes.models';
 import { MedioPago } from '../../../pagos/data/pagos.models';
 import { CarritoService, subtotalItem } from '../../data/carrito.service';
 import { CuentaClienteService } from '../../data/cuenta-cliente.service';
 import { Pedido } from '../../data/pedidos.models';
+import { LegalService, Terminos } from '../../../legal/data/legal.service';
 
 /** Medios que necesitan número de operación y comprobante. */
 const MEDIOS_CON_COMPROBANTE = ['YAPE', 'PLIN', 'TRANSFERENCIA'];
@@ -32,16 +35,25 @@ export class Checkout implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  private readonly legal = inject(LegalService);
+  private readonly catalogo = inject(CatalogoService);
 
   protected readonly horas = HORAS_ENTREGA;
   protected readonly hoy = hoyIso();
-  protected readonly subtotal = subtotalItem;
+  protected readonly subtotal = (item: import('../../data/carrito.service').ItemCarrito) =>
+    (/ramo.*rosa|rosa.*ramo/i.test(item.nombre) ? 5 * (item.numeroRosas ?? 12) * item.cantidad : subtotalItem(item));
+  protected readonly totalEstimado = computed(() => this.carrito.total());
+  protected readonly adelantoEstimado = computed(() => Math.round(this.totalEstimado() * 50) / 100);
 
   protected readonly paso = signal<1 | 2>(1);
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal<string | null>(null);
   protected readonly cliente = signal<Cliente | null>(null);
   protected readonly medios = signal<MedioPago[]>([]);
+  protected readonly terminos = signal<Terminos | null>(null);
+  protected readonly aceptaTerminos = signal(false);
+  protected readonly modalidad = signal<'DOMICILIO' | 'PUNTO_ACORDADO'>('DOMICILIO');
+  protected readonly distritos = ['Ayacucho', 'San Juan Bautista', 'Carmen Alto', 'Jesús Nazareno', 'Andrés Avelino Cáceres Dorregaray'];
   protected readonly procesando = signal(false);
   protected readonly progreso = signal('');
 
@@ -71,12 +83,14 @@ export class Checkout implements OnInit {
   protected readonly formDireccion = this.fb.nonNullable.group({
     direccion: ['', [Validators.required, Validators.maxLength(255)]],
     referencia: ['', Validators.maxLength(255)],
+    distrito: ['', Validators.required],
   });
 
   protected readonly formEntrega = this.fb.nonNullable.group({
     fechaEntrega: [sumarDias(hoyIso(), 1), Validators.required],
-    horaAproximada: ['10:00', Validators.required],
+    horaAproximada: ['13:00', Validators.required],
     observaciones: ['', Validators.maxLength(255)],
+    puntoEntrega: ['', Validators.maxLength(255)],
   });
 
   protected readonly formPago = this.fb.nonNullable.group({
@@ -88,10 +102,11 @@ export class Checkout implements OnInit {
       void this.router.navigateByUrl('/carrito');
       return;
     }
-    forkJoin({ cliente: this.cuenta.perfil(), medios: this.cuenta.mediosPago() }).subscribe({
-      next: ({ cliente, medios }) => {
+    forkJoin({ cliente: this.cuenta.perfil(), medios: this.cuenta.mediosPago(), terminos: this.legal.terminosVigentes() }).subscribe({
+      next: ({ cliente, medios, terminos }) => {
         this.cliente.set(cliente);
         this.medios.set(medios.filter((m) => m.activo));
+        this.terminos.set(terminos);
         const principal = cliente.direcciones.find((d) => d.activo && d.esPrincipal) ?? cliente.direcciones.find((d) => d.activo);
         this.idDireccion.set(principal?.idDireccionCliente ?? null);
         this.nuevaDireccion.set(!principal);
@@ -115,6 +130,7 @@ export class Checkout implements OnInit {
       .agregarDireccion({
         direccion: v.direccion.trim(),
         referencia: v.referencia.trim() || null,
+        distrito: v.distrito,
         latitud: null,
         longitud: null,
         esPrincipal: this.direccionesActivas().length === 0,
@@ -126,7 +142,7 @@ export class Checkout implements OnInit {
           this.nuevaDireccion.set(false);
           this.formDireccion.reset();
           this.guardandoDireccion.set(false);
-          this.toast.exito('Dirección guardada y seleccionada para la entrega.');
+          this.toast.exito('Dirección guardada.');
         },
         error: (e) => {
           this.toast.error(e, 'No se pudo guardar la dirección');
@@ -135,12 +151,25 @@ export class Checkout implements OnInit {
       });
   }
 
+  protected seleccionarDireccion(id: number): void { this.idDireccion.set(id); }
+  protected nuevaDireccionForm(): void { this.formDireccion.reset();this.nuevaDireccion.set(true); }
+
   protected irAlPago(): void {
-    if (!this.idDireccion()) {
-      this.toast.info('Elige o registra una dirección de entrega.');
-      return;
+    if (this.modalidad() === 'DOMICILIO') {
+      if (!this.idDireccion()) {
+        this.toast.info('Elige o registra una dirección de entrega.');
+        return;
+      }
+      if (!this.distritos.includes(this.direccionElegida()?.distrito ?? '')) {
+        this.toast.info('La dirección debe tener uno de los distritos admitidos para el envío a domicilio.');
+        return;
+      }
     }
     const f = this.formEntrega.getRawValue();
+    if (this.modalidad() === 'PUNTO_ACORDADO' && !f.puntoEntrega.trim()) {
+      this.toast.info('Indica el punto de entrega acordado.');
+      return;
+    }
     if (this.formEntrega.invalid || f.fechaEntrega < this.hoy) {
       this.formEntrega.markAllAsTouched();
       this.toast.info('Revisa la fecha y la hora de entrega.');
@@ -184,12 +213,28 @@ export class Checkout implements OnInit {
 
     this.procesando.set(true);
     const entrega = this.formEntrega.getRawValue();
-    const items = this.carrito.items();
     let pedido: Pedido | null = null;
     try {
+      this.progreso.set('Verificando disponibilidad…');
+      const idsProductos = [...new Set(this.carrito.items().map((item) => item.idProducto))];
+      const productos = await firstValueFrom(forkJoin(idsProductos.map((id) => this.catalogo.producto(id))));
+      this.carrito.actualizarLimitesStock(
+        productos.map((producto) => ({
+          idProducto: producto.idProducto,
+          cantidadMaximaPedido: maximoPedidoProducto(producto),
+        })),
+      );
+      const productosExcedidos = this.carrito.productosConExcesoStock();
+      if (productosExcedidos.length > 0) {
+        this.procesando.set(false);
+        this.toast.info(`El stock cambió para: ${productosExcedidos.join(', ')}. Ajusta las cantidades en el carrito.`);
+        return;
+      }
+
+      const items = this.carrito.items();
       this.progreso.set('Registrando tu pedido…');
       pedido = await firstValueFrom(
-        this.cuenta.crearPedido(entrega.observaciones.trim() || null, this.carrito.detallesParaPedido()),
+        this.cuenta.crearPedido(entrega.observaciones.trim() || null, this.carrito.detallesParaPedido(), this.terminos()!.version),
       );
 
       this.progreso.set('Subiendo imágenes de referencia…');
@@ -204,10 +249,12 @@ export class Checkout implements OnInit {
       this.progreso.set('Programando la entrega…');
       await firstValueFrom(
         this.cuenta.programarEntrega(pedido.idPedido, {
-          idDireccionCliente: this.idDireccion()!,
+          modalidad: this.modalidad(),
+          idDireccionCliente: this.modalidad() === 'DOMICILIO' ? this.idDireccion() : null,
+          puntoEntrega: this.modalidad() === 'PUNTO_ACORDADO' ? entrega.puntoEntrega.trim() : null,
           fechaEntrega: entrega.fechaEntrega,
           horaAproximada: horaParaApi(entrega.horaAproximada),
-          observaciones: null,
+          observaciones: entrega.observaciones.trim() || null,
         }),
       );
 

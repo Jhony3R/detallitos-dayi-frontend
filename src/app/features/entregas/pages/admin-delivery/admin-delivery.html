@@ -76,8 +76,8 @@
               <td><a [routerLink]="['/admin/pedidos', e.idPedido]" class="font-bold text-primario hover:underline">{{ e.codigoPedido }}</a></td>
               <td class="max-w-80">
                 <p class="font-semibold">{{ e.nombreCliente }}</p>
-                <p class="text-xs">{{ e.direccion.direccion }}</p>
-                @if (e.direccion.referencia) { <p class="text-xs text-tenue">Ref.: {{ e.direccion.referencia }}</p> }
+                <p class="text-xs">{{ e.modalidad === 'PUNTO_ACORDADO' ? e.puntoEntrega : e.direccion?.direccion }}</p>
+                @if (e.modalidad === 'DOMICILIO' && e.direccion?.referencia) { <p class="text-xs text-tenue">Ref.: {{ e.direccion?.referencia }}</p> }
               </td>
               <td class="whitespace-nowrap">
                 <p class="font-semibold">{{ horaCorta(e.horaAproximada) }} aprox.</p>
