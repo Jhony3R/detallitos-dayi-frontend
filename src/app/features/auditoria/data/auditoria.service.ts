@@ -20,7 +20,7 @@ export class AuditoriaService {
   auditoria(filtros: FiltrosAuditoria = {}): Observable<PaginaApi<RegistroAuditoria>> {
     let params = new HttpParams()
       .set('pagina', filtros.pagina ?? 0)
-      .set('limite', filtros.limite ?? 50);
+      .set('limite', filtros.limite ?? 20);
     if (filtros.idUsuario != null) params = params.set('idUsuario', filtros.idUsuario);
     if (filtros.recurso?.trim()) params = params.set('recurso', filtros.recurso.trim());
     if (filtros.desde) params = params.set('desde', filtros.desde);
@@ -28,7 +28,7 @@ export class AuditoriaService {
     return this.http.get<unknown>('/api/auditoria', { params }).pipe(map(adaptarPagina<RegistroAuditoria>));
   }
 
-  eventosSeguridad(pagina = 0, limite = 50): Observable<PaginaApi<EventoSeguridad>> {
+  eventosSeguridad(pagina = 0, limite = 20): Observable<PaginaApi<EventoSeguridad>> {
     const params = new HttpParams().set('pagina', pagina).set('limite', limite);
     return this.http.get<unknown>('/api/seguridad/eventos', { params }).pipe(map(adaptarPagina<EventoSeguridad>));
   }

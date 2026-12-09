@@ -21,7 +21,7 @@ export class AdminAuditoria implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly pagina = signal(0);
   protected readonly total = signal<number | null>(null);
-  protected readonly limite = 50;
+  protected readonly limite = 20;
 
   protected idUsuario = '';
   protected recurso = '';
